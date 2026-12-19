@@ -1,0 +1,237 @@
+"""The ledger: what a record may say, and what validation refuses."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from eyeliner.gradebook import load_gradebook
+from eyeliner.policy import load_policy
+from eyeliner.rubric import rubric_from_policy
+from eyeliner.scoring import (
+    Record,
+    ScoringError,
+    append_ledger,
+    read_ledger,
+    summary_line,
+    totals,
+    validate,
+)
+from eyeliner.submissions import build_submissions, read_mapping
+from helpers import DEDUCTION_RUBRIC, POLICY, full_ledger, make_assignment, record, write, write_ledger
+
+
+def context(tmp_path: Path):
+    make_assignment(tmp_path)
+    policy = load_policy(tmp_path)
+    gradebook = load_gradebook(tmp_path / "grades.csv")
+    submissions = build_submissions(policy, gradebook, read_mapping(tmp_path / "mapping.csv"))
+
+    return rubric_from_policy(policy), submissions
+
+
+def test_a_complete_ledger_is_clean(tmp_path: Path) -> None:
+    rubric, submissions = context(tmp_path)
+    ledger = read_ledger(full_ledger(tmp_path))
+
+    assert validate(ledger, rubric, submissions) == []
+
+
+def test_an_unsupported_score_is_refused(tmp_path: Path) -> None:
+    rubric, submissions = context(tmp_path)
+    ledger = read_ledger(write_ledger(tmp_path, [record("1001", "thesis", 11)]))
+
+    found = validate(ledger, rubric, submissions, require_all_items=False)
+
+    assert any("not a score this item allows" in problem for problem in found)
+
+
+def test_a_checkpoint_sum_is_allowed(tmp_path: Path) -> None:
+    rubric, submissions = context(tmp_path)
+    ledger = read_ledger(
+        write_ledger(tmp_path, [record("1001", "evidence", 4, evidence="p.1")])
+    )
+
+    assert validate(ledger, rubric, submissions, require_all_items=False) == []
+
+
+def test_a_score_without_evidence_is_refused(tmp_path: Path) -> None:
+    rubric, submissions = context(tmp_path)
+    ledger = read_ledger(
+        write_ledger(tmp_path, [record("1001", "thesis", 12, evidence="")])
+    )
+
+    found = validate(ledger, rubric, submissions, require_all_items=False)
+
+    assert any("no evidence" in problem for problem in found)
+
+
+def test_evidence_is_not_required_for_a_none_item(tmp_path: Path) -> None:
+    rubric, submissions = context(tmp_path)
+    ledger = read_ledger(
+        write_ledger(tmp_path, [record("1001", "citations", 2, evidence="")])
+    )
+
+    assert validate(ledger, rubric, submissions, require_all_items=False) == []
+
+
+def test_a_duplicate_is_refused(tmp_path: Path) -> None:
+    rubric, submissions = context(tmp_path)
+    ledger = read_ledger(
+        write_ledger(
+            tmp_path,
+            [record("1001", "thesis", 12), record("1001", "thesis", 9)],
+        )
+    )
+
+    found = validate(ledger, rubric, submissions, require_all_items=False)
+
+    assert any("more than once" in problem for problem in found)
+
+
+def test_an_unmapped_submission_is_refused(tmp_path: Path) -> None:
+    rubric, submissions = context(tmp_path)
+    ledger = read_ledger(write_ledger(tmp_path, [record("999", "thesis", 12)]))
+
+    found = validate(ledger, rubric, submissions, require_all_items=False)
+
+    assert any("is not a mapped submission" in problem for problem in found)
+
+
+def test_a_missing_item_is_reported(tmp_path: Path) -> None:
+    rubric, submissions = context(tmp_path)
+    ledger = read_ledger(write_ledger(tmp_path, [record("1001", "thesis", 12)]))
+
+    found = validate(ledger, rubric, submissions)
+
+    assert any("items not graded yet" in problem for problem in found)
+
+
+def test_needs_human_needs_a_reason(tmp_path: Path) -> None:
+    rubric, submissions = context(tmp_path)
+    ledger = read_ledger(
+        write_ledger(
+            tmp_path,
+            [
+                record(
+                    "1001",
+                    "thesis",
+                    0,
+                    status="needs_human",
+                    evidence="",
+                    rationale="",
+                )
+            ],
+        )
+    )
+
+    found = validate(ledger, rubric, submissions, require_all_items=False)
+
+    assert any("needs a rationale" in problem for problem in found)
+
+
+def test_totals_count_needs_human_and_students_separately(tmp_path: Path) -> None:
+    rubric, submissions = context(tmp_path)
+    ledger = read_ledger(
+        write_ledger(
+            tmp_path,
+            [
+                record("1001", "thesis", 12),
+                record(
+                    "1001",
+                    "evidence",
+                    0,
+                    status="needs_human",
+                    evidence="",
+                    rationale="p.3 blank",
+                ),
+                record("1001", "citations", 2, evidence=""),
+            ],
+        )
+    )
+
+    rows = {row.submission.id: row for row in totals(ledger, rubric, submissions)}
+
+    assert rows["1001"].scored_points == 14
+    assert rows["1001"].needs_human == 1
+    assert not rows["1001"].complete
+    assert "2 submission(s), 3 student(s)" in summary_line(list(rows.values()), rubric)
+
+
+def test_the_ledger_round_trips(tmp_path: Path) -> None:
+    path = tmp_path / "scores.jsonl"
+    records = [Record("1001", "thesis", 9, evidence="p.1", rationale="ok")]
+
+    append_ledger(path, records)
+    read_back = read_ledger(path)
+
+    assert read_back[0].points == 9
+    assert read_back[0].submission == "1001"
+
+
+def test_a_bad_line_names_its_number(tmp_path: Path) -> None:
+    path = write(tmp_path, "scores.jsonl", '{"submission": "1"}\n')
+
+    with pytest.raises(ScoringError, match="line 1"):
+        read_ledger(path)
+
+
+def test_an_unknown_field_is_refused(tmp_path: Path) -> None:
+    path = write(
+        tmp_path,
+        "scores.jsonl",
+        '{"submission": "1", "item": "thesis", "status": "scored", "points": 1, "pnoints": 2}\n',
+    )
+
+    with pytest.raises(ScoringError, match="unknown field"):
+        read_ledger(path)
+
+
+def test_a_missing_ledger_is_empty_not_an_error(tmp_path: Path) -> None:
+    assert read_ledger(tmp_path / "nope.jsonl") == []
+
+
+def deduction_world(tmp_path: Path):
+    make_assignment(
+        tmp_path,
+        rubric=DEDUCTION_RUBRIC,
+        policy=POLICY.replace("total_points = 40", "total_points = 10"),
+    )
+    policy = load_policy(tmp_path)
+    gradebook = load_gradebook(tmp_path / "grades.csv")
+
+    return (
+        rubric_from_policy(policy),
+        build_submissions(policy, gradebook, read_mapping(tmp_path / "mapping.csv")),
+    )
+
+
+def test_a_named_band_must_match_the_score(tmp_path: Path) -> None:
+    rubric, submissions = deduction_world(tmp_path)
+    good = [Record("1001", "structure", 2, evidence="p.2", deduction="insufficient")]
+
+    assert validate(good, rubric, submissions, require_all_items=False) == []
+
+    bad = [Record("1001", "structure", 4, evidence="p.2", deduction="insufficient")]
+    found = validate(bad, rubric, submissions, require_all_items=False)
+
+    assert any("means 2 points, not 4" in problem for problem in found)
+
+
+def test_an_unknown_band_is_refused(tmp_path: Path) -> None:
+    rubric, submissions = deduction_world(tmp_path)
+    crooked = [Record("1001", "structure", 2, evidence="p.2", deduction="vibes")]
+
+    found = validate(crooked, rubric, submissions, require_all_items=False)
+
+    assert any("no band 'vibes'" in problem for problem in found)
+
+
+def test_a_band_on_an_item_without_bands_is_refused(tmp_path: Path) -> None:
+    rubric, submissions = context(tmp_path)
+    confused = [Record("1001", "thesis", 9, evidence="p.1", deduction="insufficient")]
+
+    found = validate(confused, rubric, submissions, require_all_items=False)
+
+    assert any("has none" in problem for problem in found)

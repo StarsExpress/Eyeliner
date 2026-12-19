@@ -1,0 +1,85 @@
+# AGENTS.md — grading this folder
+
+You are grading scanned or handwritten submissions for one written assignment. Everything you need is in this
+folder; nothing needs to be installed on the agent side. Read this page once, then work the loop.
+
+This file is written for any agent — ChatGPT, Claude, DeepSeek, Gemini, a desktop app, a coding
+harness, or a script with a model behind it. If your tool auto-reads `AGENTS.md` or `CLAUDE.md`, it
+will find this on its own. If not, the human will point you here.
+
+## What is in the folder
+
+| path | what it is |
+| --- | --- |
+| `grades.csv` | the Canvas export: every student, every column. Never edit it. |
+| `submissions/*.pdf` | one hand-in per file, named by submission id. One file may belong to several students. |
+| `mapping.csv` | `submission,login` — which students are on which PDF. You write it as you read cover pages. |
+| `.eyeliner/rubric.toml` | the rubric: what each point is for and which scores exist. |
+| `.eyeliner/eyeliner.toml` | this assignment's settings (column, paths, strictness). |
+| `grades/` | output: the ledger, one report per student, the filled copy. |
+| `docs/` | the long version of everything below, when something is refused. |
+
+## The rubric is the only source of scores
+
+Run this first and keep its output in view:
+
+```
+eyeliner rubric show
+```
+
+It prints every item with **exactly the scores that item allows** — listed levels, sums of
+checkpoints, deduction bands, full-or-zero, or a step. A score comes from that table. It never comes
+from the assignment handout, from the student's name, or from your own sense of what a score "should"
+be.
+
+If `eyeliner rubric check` fails, stop: the rubric does not add up, and every grade would inherit
+the mistake.
+
+## The loop
+
+1. **Check the folder.** `eyeliner rubric check` must pass; `eyeliner submissions check` lists
+   PDFs nobody is mapped to and students who did not submit.
+2. **Map each PDF.** Read page 1 and note every submitter's name. Then, for each name:
+   `eyeliner gradebook find "<name>"`. If it returns more than one student, stop and ask the human
+   — never pick one. Record the whole group at once:
+   `eyeliner submissions map <submission> --student <login> [--student <login> ...]`.
+3. **Grade one PDF at a time.** For each rubric item: find the evidence on the page first, then pick a
+   score the item allows, then write it:
+   `eyeliner grade record --submission <id> --item <id> --points <n> --evidence "<page or quote>" --rationale "<one sentence>"`.
+   A `deductions` item also takes `--deduction <band>`.
+4. **Finish.** `eyeliner grade check` must exit 0; `eyeliner grade summary` shows the totals and
+   each submission's members.
+5. **Export.** `eyeliner report csv --column "<the column>"` writes the filled gradebook;
+   `eyeliner report docs` writes one report per student; `eyeliner canvas send` is a dry run
+   that shows who would receive which report.
+
+## Hard rules
+
+- Never write a score the item does not allow; never average two levels.
+- Never write a zero for a page you could not read. Use `--status needs_human` with a reason that tells
+  a human exactly what to open.
+- Never guess a student when a name matches more than one person.
+- Never edit `grades/scores.jsonl` or `mapping.csv` by hand instead of using the commands.
+- Never grade one submission by comparing it to another.
+- Never run `report csv --in-place` or `canvas send --execute` unless the human asked for it.
+- Never attach reports to Canvas before `grade check` is clean.
+
+## When something is missing
+
+`eyeliner: command not found` means the CLI is not installed in this environment. Tell the human;
+the install line is in `README.md`. Do not reimplement the rules by hand — the engine is the thing
+that refuses an unsupported score, and that protection disappears if you bypass it.
+
+`no submissions folder` or `no grades.csv` means the human has not finished setting up the folder.
+Say what is missing instead of inventing it.
+
+## The longer version
+
+- `docs/GRADING-PROTOCOL.md` — why the loop is shaped this way, and what a record contains.
+- `docs/RUBRIC-FORMAT.md` — the five item modes and the rules each is checked by.
+- `docs/GRADEBOOK.md` — how a column is chosen and what lands in whose cell.
+- `docs/REPORTS.md` — what a student receives.
+- `docs/DECISIONS.md` — why a rule exists, what looks wrong but is intentional, and what was already
+  rejected. Read it before "fixing" something odd.
+
+When this file and a document disagree, this file and `.eyeliner/rubric.toml` win.

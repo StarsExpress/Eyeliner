@@ -1,0 +1,116 @@
+# Grading reports
+
+A gradebook cell holds a number. A student is owed the sentence behind it. Every student who submits
+gets two files, generated from the same ledger the grade came from:
+
+```
+grades/reports/alice/grade_report.md     what a person reads
+grades/reports/alice/grade_report.json   the same record, machine-checkable
+```
+
+A group report produces one copy per member: each file names that student, and every member's copy
+shows the same total and the same reasons, because the ledger is keyed by the hand-in, not the person.
+
+## What is in one
+
+The Markdown page opens with the assignment, the submission id, the group, the rubric version and the
+total. Then two sections:
+
+- **Scores** — one table row per rubric item: score, maximum, the deduction band if one was applied,
+  and the evidence the score stands on;
+- **Details** — one section per item, repeating the evidence and the sentence that justifies the
+  score. A `needs_human` item appears as `needs human` with its question, never as a zero.
+
+The JSON record holds the same data with the keys a script can rely on:
+
+```json
+{
+  "assignment": "Essay 1 Written",
+  "rubric": "essay-1",
+  "rubric_version": "1",
+  "submission": "1001",
+  "student": {"login": "alice", "name": "Zhang, Alice"},
+  "group": ["Zhang, Alice", "Lee, Bob"],
+  "total": 28,
+  "max_points": 40,
+  "items": [
+    {
+      "id": "thesis",
+      "title": "Thesis",
+      "points": 9,
+      "max_points": 12,
+      "status": "scored",
+      "deduction": null,
+      "evidence": "p.1",
+      "rationale": "Mostly there."
+    }
+  ]
+}
+```
+
+Nothing is invented at export time. If the ledger does not record a score, an evidence or a reason,
+the report does not either — the item shows as ungraded and the export refuses to finish.
+
+## Generating them
+
+```
+eyeliner report docs
+```
+
+Writes `grades/reports/<login>/` for every student on a mapped submission. This is the offline path:
+no network, no token, safe to run while grading is still in progress.
+
+## Sending them to Canvas
+
+```
+eyeliner canvas send                       # dry run: lists who would get what
+eyeliner canvas send --only alice --execute
+eyeliner canvas send --execute
+```
+
+The sender does one thing: it posts **one comment** on each student's Canvas submission carrying the
+two report files. Grades still travel through the filled CSV — this command does not post a grade.
+
+Before anything is sent it refuses to run when:
+
+1. the mapping has a problem — a PDF with no students, a student on two PDFs, a login outside the
+   gradebook;
+2. the ledger has any problem `eyeliner grade check` would report;
+3. a submission is unfinished (`needs_human` or a missing item);
+4. the gradebook column has no Canvas assignment id in its header — the id is what tells Canvas which
+   assignment to comment on, and it comes from the same column the CSV is written into;
+5. a student on a submission has no numeric Canvas `ID` in the gradebook;
+6. the state file or the `.env` holding the token could be committed to git.
+
+Reports are regenerated from the ledger immediately before sending, so what a student receives is
+never a copy from an earlier run.
+
+## Tokens, reruns and the state file
+
+`CANVAS_TOKEN` is read from the environment, else from a git-ignored `.env` at the grading folder or
+above it. It is never printed, logged or asked for.
+
+`canvas.state` (default `grades/.eyeliner_canvas_state.json`) records, per login, the submission and
+total that were last sent. A student whose submission and total have not changed is skipped, so a run
+that died halfway can be re-run without double-posting.
+
+A rejected token stops the run with exit `3` and the steps to renew it; students already sent are
+skipped on the rerun.
+
+## Exit codes
+
+| code | meaning |
+| --- | --- |
+| `0` | sent (or a clean dry run) |
+| `1` | refused: the ledger, a submission or a report is not ready, or some students failed |
+| `2` | the column, the course id or a Canvas id is wrong |
+| `3` | could not run: no token, token rejected, `canvasapi` missing, Canvas unreachable |
+
+`3` is not a failure of the grade. It means the send did not happen, and re-running after the fix is
+safe.
+
+## Testing without Canvas
+
+The tests use a fake client that records calls instead of making them. The real client wraps
+`canvasapi`; that path has not been exercised against a live Canvas instance yet, so the first real send should
+be `--only` one student, then a dry run, then the rest.

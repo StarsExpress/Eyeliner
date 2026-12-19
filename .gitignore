@@ -1,0 +1,26 @@
+# Python.
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Local only files.
+*.bak
+*.csv
+.env
+*.pdf
+
+# Contour's in-repo draft area (see .contour/policy.toml, [work]).
+.contour/work/
+
+# Editor noise.
+.DS_Store
+.idea/
+.vscode/

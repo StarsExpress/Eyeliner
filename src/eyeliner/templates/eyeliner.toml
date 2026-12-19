@@ -1,0 +1,42 @@
+# <grading folder>/.eyeliner/eyeliner.toml — what Eyeliner checks for ONE written assignment.
+#
+# This is the file `eyeliner init` writes and every command reads. Every key below is shown;
+# delete the ones you accept the default of. The full schema with defaults is `SCHEMA` in
+# src/eyeliner/policy.py.
+#
+# The folder this file sits in looks like this:
+#
+#     grades.csv          the Canvas gradebook a grader downloaded
+#     submissions/        one PDF per hand-in, named by its submission id
+#     mapping.csv         which students each PDF belongs to (the mapping)
+#     .eyeliner/          this file and the rubric
+
+[assignment]
+id = "essay-1"                # the assignment this policy grades
+total_points = 0              # 0 = take it from the rubric (totals differ per assignment)
+engine = ">=0.1.0"            # the release this policy was written for
+
+[rubric]
+path = ".eyeliner/rubric.toml"    # the rubric an agent reads and the ledger is checked against
+
+[gradebook]
+path = "grades.csv"          # the Canvas export, never edited unless --in-place is passed
+column = ""                  # this assignment's column, e.g. "Essay 1 Written"; --column wins
+
+[submissions]
+dir = "submissions"          # one PDF per hand-in; the file name is the submission id
+mapping = "mapping.csv"      # submission,login — the only place a PDF meets a person
+
+[grading]
+ledger = "grades/scores.jsonl"     # append-only JSON Lines, one record per submission and item
+require_evidence = true            # a score without the page/quote it stands on is refused
+require_all_items = true           # a submission with an ungraded item fails `grade check`
+allow_partial_credit = true
+
+[report]
+out = "grades.filled.csv"          # the filled copy; grades.csv is untouched by default
+reports_dir = "grades/reports"     # one grading report per student
+
+[canvas]
+base_url = ""                      # required by `canvas send`: https://<your-school>.instructure.com
+course_id = 0                      # the Canvas course id; `canvas send --course-id` wins

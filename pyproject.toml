@@ -1,0 +1,45 @@
+# eyeliner: rubric-driven, evidence-backed grading of scanned written assignments.
+#
+# Install into the Python that grades (pinned by tag in the grading folder's requirements-dev.txt):
+#     see the "Install" section of README.md, the one place that names the current tag.
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "eyeliner"
+dynamic = ["version"]
+description = "Rubric-driven, evidence-backed grading of scanned written assignments."
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Yuan Jack Yao" }]
+requires-python = ">=3.10"
+# tomllib is in the standard library from Python 3.11; older Pythons need tomli.
+dependencies = ['tomli>=2.0; python_version < "3.11"']
+
+[project.urls]
+Homepage = "https://github.com/StarsExpress/Eyeliner"
+Repository = "https://github.com/StarsExpress/Eyeliner"
+
+[project.scripts]
+eyeliner = "eyeliner.cli:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "eyeliner.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+eyeliner = ["templates/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.blusher]
+line-length = 120
+
+[[tool.blusher.overrides]]
+path = "tests/**"
+ignore = ["type-hints", "abbreviation", "constants-above-functions", "statement-wall"]

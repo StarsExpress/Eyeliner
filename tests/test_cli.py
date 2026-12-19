@@ -1,0 +1,357 @@
+"""The command line: exit codes, the scaffold, and what each subcommand writes."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from eyeliner.cli import main
+from eyeliner.gradebook import load_gradebook
+from helpers import (
+    GRADEBOOK,
+    POLICY,
+    full_ledger,
+    make_assignment,
+    record,
+    write,
+    write_ledger,
+)
+
+
+def test_init_writes_the_three_files(tmp_path: Path) -> None:
+    assert main(["init", "--root", str(tmp_path)]) == 0
+    assert (tmp_path / ".eyeliner/eyeliner.toml").is_file()
+    assert (tmp_path / ".eyeliner/rubric.toml").is_file()
+    assert (tmp_path / "mapping.csv").read_text().strip() == "submission,login"
+
+
+def test_init_takes_the_assignments_own_total(tmp_path: Path) -> None:
+    assert main(["init", "--root", str(tmp_path), "--total", "40"]) == 0
+    text = (tmp_path / ".eyeliner/rubric.toml").read_text()
+
+    assert "total_points = 40" in text
+    assert "__TOTAL__" not in text
+    assert main(["rubric", "check", "--root", str(tmp_path)]) == 0
+
+
+def test_the_scaffold_is_refused_until_a_total_is_set(tmp_path: Path, capsys) -> None:
+    assert main(["init", "--root", str(tmp_path)]) == 0
+
+    assert main(["rubric", "check", "--root", str(tmp_path)]) == 1
+    assert "every written assignment has its own total" in capsys.readouterr().err
+
+
+def test_rubric_check_passes_and_fails(tmp_path: Path) -> None:
+    make_assignment(tmp_path)
+
+    assert main(["rubric", "check", "--root", str(tmp_path)]) == 0
+
+    write(tmp_path, ".eyeliner/rubric.toml", "[rubric]\nid = 'x'\ntitle = 'X'\ntotal_points = 5\n")
+
+    assert main(["rubric", "check", "--root", str(tmp_path)]) == 1
+
+
+def test_gradebook_columns_are_listed(tmp_path: Path, capsys) -> None:
+    make_assignment(tmp_path)
+
+    assert main(["gradebook", "columns", "--root", str(tmp_path)]) == 0
+    output = capsys.readouterr().out
+
+    assert "Essay 1 Written (1234568)" in output
+    assert "40.00" in output
+
+
+def test_a_name_resolves_to_a_login(tmp_path: Path, capsys) -> None:
+    make_assignment(tmp_path)
+
+    assert main(["gradebook", "find", "Alice Zhang", "--root", str(tmp_path)]) == 0
+    assert "alice" in capsys.readouterr().out
+
+
+def test_an_ambiguous_name_is_refused(tmp_path: Path, capsys) -> None:
+    make_assignment(tmp_path, gradebook=GRADEBOOK.replace('"Kim, Carol"', '"Kim, Alice"'))
+
+    assert main(["gradebook", "find", "Alice", "--root", str(tmp_path)]) == 1
+    assert "disambiguate" in capsys.readouterr().err
+
+
+def test_submissions_are_listed_with_their_students(tmp_path: Path, capsys) -> None:
+    make_assignment(tmp_path)
+
+    assert main(["submissions", "list", "--root", str(tmp_path)]) == 0
+    output = capsys.readouterr().out
+
+    assert "1001" in output
+    assert "alice, bob" in output
+
+
+def test_mapping_a_pdf_records_its_students(tmp_path: Path, capsys) -> None:
+    make_assignment(tmp_path)
+
+    code = main(
+        [
+            "submissions",
+            "map",
+            "1002",
+            "--student",
+            "carol",
+            "--student",
+            "dave",
+            "--root",
+            str(tmp_path),
+        ]
+    )
+
+    assert code == 0
+    assert "dave" in (tmp_path / "mapping.csv").read_text()
+
+
+def test_mapping_a_pdf_that_does_not_exist_is_refused(tmp_path: Path) -> None:
+    make_assignment(tmp_path)
+
+    code = main(
+        ["submissions", "map", "999", "--student", "carol", "--root", str(tmp_path)]
+    )
+
+    assert code == 2
+
+
+def test_submissions_check_reports_an_unmapped_pdf(tmp_path: Path, capsys) -> None:
+    make_assignment(tmp_path, mapping="submission,login\n1001,alice\n1001,bob\n")
+
+    assert main(["submissions", "check", "--root", str(tmp_path)]) == 1
+    assert "1002.pdf is not mapped" in capsys.readouterr().err
+
+
+def test_submissions_check_passes_with_the_mapping(tmp_path: Path, capsys) -> None:
+    make_assignment(tmp_path)
+
+    assert main(["submissions", "check", "--root", str(tmp_path)]) == 0
+    output = capsys.readouterr().out
+
+    assert "2 submission(s)" in output
+    assert "1 did not submit" in output
+
+
+def test_grade_record_appends_a_valid_score(tmp_path: Path) -> None:
+    make_assignment(tmp_path)
+
+    code = main(
+        [
+            "grade",
+            "record",
+            "--root",
+            str(tmp_path),
+            "--submission",
+            "1001",
+            "--item",
+            "thesis",
+            "--points",
+            "9",
+            "--evidence",
+            "p.1",
+            "--rationale",
+            "Mostly there.",
+        ]
+    )
+
+    assert code == 0
+    assert "1001" in (tmp_path / "grades/scores.jsonl").read_text()
+
+
+def test_grade_record_refuses_an_unsupported_score(tmp_path: Path) -> None:
+    make_assignment(tmp_path)
+
+    code = main(
+        [
+            "grade",
+            "record",
+            "--root",
+            str(tmp_path),
+            "--submission",
+            "1001",
+            "--item",
+            "thesis",
+            "--points",
+            "11",
+            "--evidence",
+            "p.1",
+            "--rationale",
+            "Half.",
+        ]
+    )
+
+    assert code == 1
+    assert not (tmp_path / "grades/scores.jsonl").exists()
+
+
+def test_grade_record_refuses_a_second_record(tmp_path: Path) -> None:
+    make_assignment(tmp_path)
+    arguments = [
+        "grade",
+        "record",
+        "--root",
+        str(tmp_path),
+        "--submission",
+        "1001",
+        "--item",
+        "thesis",
+        "--points",
+        "9",
+        "--evidence",
+        "p.1",
+        "--rationale",
+        "ok",
+    ]
+
+    assert main(arguments) == 0
+    assert main(arguments) == 1
+
+
+def test_grade_check_and_summary(tmp_path: Path) -> None:
+    make_assignment(tmp_path)
+    full_ledger(tmp_path)
+
+    assert main(["grade", "check", "--root", str(tmp_path)]) == 0
+    assert main(["grade", "summary", "--root", str(tmp_path)]) == 0
+
+
+def test_report_csv_writes_a_copy(tmp_path: Path) -> None:
+    make_assignment(tmp_path)
+    full_ledger(tmp_path)
+
+    assert main(["report", "csv", "--root", str(tmp_path)]) == 0
+
+    filled = load_gradebook(tmp_path / "grades.filled.csv")
+
+    assert filled.rows[3][5] == "28"
+    assert filled.rows[4][5] == "28"
+    assert filled.rows[5][5] == "40"
+    assert filled.rows[6][5] == ""
+
+
+def test_report_csv_in_place_keeps_a_backup(tmp_path: Path) -> None:
+    make_assignment(tmp_path)
+    full_ledger(tmp_path)
+
+    assert main(["report", "csv", "--root", str(tmp_path), "--in-place"]) == 0
+    assert (tmp_path / "grades.csv.bak").is_file()
+
+    filled = load_gradebook(tmp_path / "grades.csv")
+
+    assert filled.rows[3][5] == "28"
+
+
+def test_report_csv_refuses_an_unfinished_submission(tmp_path: Path, capsys) -> None:
+    make_assignment(tmp_path)
+    write_ledger(tmp_path, [record("1001", "thesis", 12)])
+
+    assert main(["report", "csv", "--root", str(tmp_path)]) == 1
+    assert "not finished" in capsys.readouterr().err
+
+
+def test_report_csv_names_a_bad_column(tmp_path: Path, capsys) -> None:
+    make_assignment(tmp_path)
+    full_ledger(tmp_path)
+
+    code = main(["report", "csv", "--root", str(tmp_path), "--column", "Essay 9 Written"])
+
+    assert code == 2
+    assert "no column matches" in capsys.readouterr().err
+
+
+def test_a_folder_without_a_policy_is_bad_input(tmp_path: Path, capsys) -> None:
+    assert main(["grade", "check", "--root", str(tmp_path)]) == 2
+    assert "policy problem" in capsys.readouterr().err
+
+
+def test_a_missing_gradebook_is_bad_input(tmp_path: Path, capsys) -> None:
+    make_assignment(tmp_path)
+    (tmp_path / "grades.csv").unlink()
+
+    assert main(["submissions", "check", "--root", str(tmp_path)]) == 2
+    assert "cannot read the gradebook" in capsys.readouterr().err
+
+
+def test_two_assignments_keep_their_own_totals(tmp_path: Path, capsys) -> None:
+    first = tmp_path / "first"
+    second = tmp_path / "second"
+    first.mkdir()
+    second.mkdir()
+    make_assignment(first)
+    make_assignment(
+        second,
+        rubric="""
+[rubric]
+id = "small"
+title = "A 12-point reflection"
+total_points = 12
+
+[[items]]
+id = "reflection"
+title = "Reflection"
+points = 12
+mode = "binary"
+evidence = "none"
+""",
+        policy=POLICY.replace("total_points = 40", "total_points = 12"),
+    )
+
+    assert main(["rubric", "check", "--root", str(first)]) == 0
+    assert main(["rubric", "check", "--root", str(second)]) == 0
+
+    output = capsys.readouterr().out
+    assert "40 points" in output
+    assert "12 points" in output
+
+
+def test_report_csv_refuses_an_unmapped_pdf(tmp_path: Path, capsys) -> None:
+    make_assignment(
+        tmp_path, mapping="submission,login\n1001,alice\n1001,bob\n"
+    )
+    full_ledger(tmp_path)
+
+    assert main(["report", "csv", "--root", str(tmp_path)]) == 1
+    assert "the mapping has" in capsys.readouterr().err
+    assert not (tmp_path / "grades.filled.csv").exists()
+
+
+def test_grade_check_refuses_an_unmapped_pdf(tmp_path: Path, capsys) -> None:
+    make_assignment(
+        tmp_path, mapping="submission,login\n1001,alice\n1001,bob\n"
+    )
+    full_ledger(tmp_path)
+
+    assert main(["grade", "check", "--root", str(tmp_path)]) == 1
+    assert "1002.pdf is not mapped" in capsys.readouterr().err
+
+
+def test_canvas_send_refuses_an_unmapped_pdf(tmp_path: Path, capsys) -> None:
+    make_assignment(
+        tmp_path, mapping="submission,login\n1001,alice\n1001,bob\n"
+    )
+    full_ledger(tmp_path)
+
+    assert main(["canvas", "send", "--root", str(tmp_path)]) == 1
+    assert "the mapping has" in capsys.readouterr().err
+
+
+def test_init_writes_the_agent_protocol(tmp_path: Path) -> None:
+    assert main(["init", "--root", str(tmp_path), "--total", "30"]) == 0
+    assert (tmp_path / ".eyeliner/AGENTS.md").is_file()
+
+    pointer = (tmp_path / "AGENTS.md").read_text()
+    assert ".eyeliner/AGENTS.md" in pointer
+
+
+def test_init_keeps_an_existing_root_agents_md(tmp_path: Path) -> None:
+    (tmp_path / "AGENTS.md").write_text("# mine\n", encoding="utf-8")
+
+    assert main(["init", "--root", str(tmp_path), "--total", "30"]) == 0
+    assert (tmp_path / "AGENTS.md").read_text() == "# mine\n"
+
+
+def test_the_shipped_protocol_matches_the_repository() -> None:
+    repo = Path(__file__).resolve().parents[1]
+    shipped = repo / "src/eyeliner/templates/AGENTS.md"
+
+    assert shipped.read_text() == (repo / "AGENTS.md").read_text()
