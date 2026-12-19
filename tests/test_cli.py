@@ -569,6 +569,77 @@ def test_report_csv_writes_into_grades_and_leaves_the_roster_alone(tmp_path: Pat
     assert filled.rows[3][5] == "28"
 
 
+ALICE_FILLED = '"Zhang, Alice",101,alice,Section A,,85'
+
+
+def filled_gradebook(value: str = "85") -> str:
+    from helpers import GRADEBOOK
+
+    return GRADEBOOK.replace('"Zhang, Alice",101,alice,Section A,,', ALICE_FILLED.replace("85", value))
+
+
+def test_the_export_refuses_a_cell_that_already_holds_a_different_score(tmp_path: Path, capsys) -> None:
+    make_assignment(tmp_path, gradebook=filled_gradebook())
+    full_ledger(tmp_path)
+
+    assert main(["report", "csv", "--root", str(tmp_path)]) == 1
+
+    err = capsys.readouterr().err
+
+    assert "already hold a different score" in err
+    assert "alice" in err and "85" in err
+    assert not (tmp_path / "grades/grades.csv").exists()
+
+
+def test_the_export_replaces_a_conflict_when_the_policy_says_report(tmp_path: Path, capsys) -> None:
+    make_assignment(
+        tmp_path,
+        gradebook=filled_gradebook(),
+        policy=POLICY.replace(
+            'column = "Essay 1 Written"',
+            'column = "Essay 1 Written"\nexisting_conflict = "report"',
+        ),
+    )
+    full_ledger(tmp_path)
+
+    assert main(["report", "csv", "--root", str(tmp_path)]) == 0
+
+    out = capsys.readouterr().out
+
+    assert "replaced alice" in out and "85 -> 28" in out
+    assert (tmp_path / "grades/grades.csv").is_file()
+
+
+def test_a_marker_is_replaced_and_reported(tmp_path: Path, capsys) -> None:
+    make_assignment(tmp_path, gradebook=filled_gradebook("EX"))
+    full_ledger(tmp_path)
+
+    assert main(["report", "csv", "--root", str(tmp_path)]) == 0
+
+    assert "replaced alice" in capsys.readouterr().out
+
+
+def test_an_agreeing_cell_is_not_a_conflict(tmp_path: Path) -> None:
+    make_assignment(tmp_path, gradebook=filled_gradebook("28"))
+    full_ledger(tmp_path)
+
+    assert main(["report", "csv", "--root", str(tmp_path)]) == 0
+
+
+def test_the_column_can_be_ignored(tmp_path: Path) -> None:
+    make_assignment(
+        tmp_path,
+        gradebook=filled_gradebook(),
+        policy=POLICY.replace(
+            'column = "Essay 1 Written"',
+            'column = "Essay 1 Written"\nexisting = "none"',
+        ),
+    )
+    full_ledger(tmp_path)
+
+    assert main(["report", "csv", "--root", str(tmp_path)]) == 0
+
+
 def test_report_csv_refuses_an_unfinished_submission(tmp_path: Path, capsys) -> None:
     make_assignment(tmp_path)
     write_ledger(tmp_path, [record("1001", "thesis", 12)])

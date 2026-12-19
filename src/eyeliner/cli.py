@@ -44,7 +44,7 @@ from eyeliner.gradebook import (
     load_gradebook,
 )
 from eyeliner.policy import Policy, PolicyError, load_policy
-from eyeliner.report import fill_gradebook
+from eyeliner.report import existing_cells, fill_gradebook
 from eyeliner.reports import build_reports, write_reports
 from eyeliner.rubric import (
     Rubric,
@@ -825,6 +825,30 @@ def run_report_csv(world: World, column_name: str | None, out: Path | None) -> i
 
         return 1
 
+    gradebook_rules = world.policy.section("gradebook")
+    already = existing_cells(world.gradebook, column, rows, gradebook_rules["existing"])
+    conflicts = [cell for cell in already if cell.is_conflict(gradebook_rules["existing"])]
+
+    if conflicts and gradebook_rules["existing_conflict"] == "refuse":
+        print(
+            f"{PREFIX} refused: {len(conflicts)} cell(s) already hold a different score:",
+            file=sys.stderr,
+        )
+
+        for cell in conflicts:
+            print(
+                f"  {cell.login} ({cell.submission}): the roster says {cell.value}, "
+                f"the ledger says {fmt(cell.total)}",
+                file=sys.stderr,
+            )
+
+        print(
+            '  empty those cells, or set [gradebook] existing_conflict = "report" to replace them',
+            file=sys.stderr,
+        )
+
+        return 1
+
     fill_gradebook(world.gradebook, name, ledger, world.rubric, world.submissions)
 
     destination = out or world.policy.resolve(world.policy.section("report")["out"])
@@ -835,6 +859,11 @@ def run_report_csv(world: World, column_name: str | None, out: Path | None) -> i
     scored = sum(len(row.submission.students) for row in rows)
     print(f"{PREFIX} wrote {destination}")
     print(f"{PREFIX} column '{column.name}': {scored} student(s) scored, {len(unsubmitted)} blank")
+
+    for cell in already:
+        if not cell.agrees():
+            print(f"{PREFIX} replaced {cell.login} ({cell.submission}): {cell.value} -> {fmt(cell.total)}")
+
     print(f"{PREFIX} the roster was not touched; it is the record of what came in")
 
     return 0

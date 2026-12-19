@@ -11,10 +11,66 @@ export first.
 
 from __future__ import annotations
 
+import math
+from dataclasses import dataclass
+
 from eyeliner.gradebook import Column, Gradebook
 from eyeliner.rubric import Rubric
 from eyeliner.scoring import Record, SubmissionTotal, totals
 from eyeliner.submissions import Submission
+
+
+@dataclass(frozen=True)
+class Existing:
+    """A cell that already holds something, and the total this run would write there."""
+
+    submission: str
+    login: str
+    value: str
+    total: float
+
+    @property
+    def number(self) -> float | None:
+        """The value as a number, or None when it is a marker or prose."""
+        try:
+            return float(self.value)
+
+        except ValueError:
+            return None
+
+    def agrees(self) -> bool:
+        found = self.number
+
+        return found is not None and math.isclose(found, self.total)
+
+    def is_conflict(self, mode: str) -> bool:
+        """Whether the policy calls this a conflict: a different number, or a marker under "any"."""
+        if self.agrees():
+            return False
+
+        if mode == "number" and self.number is None:
+            return False
+
+        return True
+
+
+def existing_cells(
+    gradebook: Gradebook, column: Column, rows: list[SubmissionTotal], mode: str
+) -> list[Existing]:
+    """Every mapped cell that already holds a value, as the policy defines a value."""
+    if mode == "none":
+        return []
+
+    found = []
+
+    for row in rows:
+        for student in row.submission.students:
+            value = gradebook.value(column.index, student.login)
+
+            if value:
+                found.append(Existing(row.submission.id, student.login, value, row.scored_points))
+
+    return found
 
 
 def fill_gradebook(

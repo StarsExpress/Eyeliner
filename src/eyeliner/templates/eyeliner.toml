@@ -15,7 +15,7 @@
 [assignment]
 id = "essay-1"                # the assignment this policy grades
 total_points = 0              # 0 = take it from the rubric (totals differ per assignment)
-engine = ">=0.7.1"            # the release this policy was written for
+engine = ">=0.8.0"            # the release this policy was written for
 
 [rubric]
 path = ".eyeliner/rubric.toml"    # the rubric an agent reads and the ledger is checked against
@@ -23,6 +23,8 @@ path = ".eyeliner/rubric.toml"    # the rubric an agent reads and the ledger is 
 [gradebook]
 path = "roster/roster.csv"   # the Canvas export, never edited
 column = ""                  # the one assignment column this run fills, e.g. "Essay 1 Written"
+existing = "number"          # what counts as a score already there: number | any | none
+existing_conflict = "refuse" # on a disagreement: refuse (write nothing) | report (replace and list)
 
 [submissions]
 dir = "submissions"          # one PDF per hand-in; the file name is the submission id

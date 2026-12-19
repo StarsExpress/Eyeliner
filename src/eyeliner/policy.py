@@ -53,6 +53,12 @@ SCHEMA: dict[str, Any] = {
     "gradebook": {
         "path": "roster/roster.csv",
         "column": "",
+        # What counts as a score already sitting in the target column: "number" (a cell that parses
+        # as a number), "any" (any non-empty cell, markers included) or "none".
+        "existing": "number",
+        # What the export does when such a value disagrees with the ledger's total: "refuse" writes
+        # nothing and lists them, "report" fills the column and lists what it replaced.
+        "existing_conflict": "refuse",
     },
     # One PDF per hand-in, named by the submission id. `mapping` is where a PDF meets its students.
     "submissions": {
@@ -226,9 +232,18 @@ def _check_required(data: dict[str, Any], schema: dict[str, Any], where: str) ->
             raise PolicyError(f"required key '{dotted}' is missing from every policy file")
 
 
+def _check_gradebook(gradebook: dict[str, Any]) -> None:
+    if gradebook["existing"] not in ("number", "any", "none"):
+        raise PolicyError('gradebook.existing must be "number", "any" or "none"')
+
+    if gradebook["existing_conflict"] not in ("refuse", "report"):
+        raise PolicyError('gradebook.existing_conflict must be "refuse" or "report"')
+
+
 def _check_meaning(data: dict[str, Any]) -> None:
     """The checks that need more than a type: paths, names, ranges, the engine version."""
     _check_inside(data)
+    _check_gradebook(data["gradebook"])
     _check_canvas(data["canvas"])
     _check_engine_version(data["assignment"]["engine"])
 
@@ -278,7 +293,7 @@ def _check_engine_version(requirement: str) -> None:
     match = re.fullmatch(r">=\s*(\d+(?:\.\d+)*)", requirement.strip())
 
     if not match:
-        raise PolicyError(f"assignment.engine must look like '>=0.7.1', not '{requirement}'")
+        raise PolicyError(f"assignment.engine must look like '>=0.8.0', not '{requirement}'")
 
     if _version_tuple(__version__) < _version_tuple(match.group(1)):
         raise PolicyError(
