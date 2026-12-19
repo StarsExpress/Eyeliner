@@ -15,7 +15,7 @@
 [assignment]
 id = "essay-1"                # the assignment this policy grades
 total_points = 0              # 0 = take it from the rubric (totals differ per assignment)
-engine = ">=0.7.0"            # the release this policy was written for
+engine = ">=0.7.1"            # the release this policy was written for
 
 [rubric]
 path = ".eyeliner/rubric.toml"    # the rubric an agent reads and the ledger is checked against

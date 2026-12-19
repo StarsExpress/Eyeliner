@@ -408,6 +408,51 @@ def test_a_points_less_record_needs_confirm(tmp_path: Path) -> None:
     assert code == 2
 
 
+def test_a_needs_human_record_needs_no_points(tmp_path: Path) -> None:
+    make_assignment(tmp_path)
+
+    code = main(
+        [
+            "grade", "record", "--root", str(tmp_path),
+            "--submission", "1001", "--item", "thesis",
+            "--status", "needs_human", "--rationale", "page 3 is blank in the scan",
+        ]
+    )
+
+    assert code == 0
+    assert read_ledger(tmp_path / "grades/scores.jsonl")[0].status == "needs_human"
+
+
+def test_an_uncovered_record_can_be_written(tmp_path: Path) -> None:
+    make_assignment(tmp_path)
+
+    code = main(
+        [
+            "grade", "record", "--root", str(tmp_path),
+            "--submission", "1001", "--item", "thesis",
+            "--status", "uncovered", "--rationale", "no rubric line covers this essay",
+        ]
+    )
+
+    assert code == 0
+    assert read_ledger(tmp_path / "grades/scores.jsonl")[0].status == "uncovered"
+
+
+def test_a_scored_record_still_needs_points(tmp_path: Path, capsys) -> None:
+    make_assignment(tmp_path)
+
+    code = main(
+        [
+            "grade", "record", "--root", str(tmp_path),
+            "--submission", "1001", "--item", "thesis",
+            "--evidence", "p.1", "--rationale", "no points given",
+        ]
+    )
+
+    assert code == 2
+    assert "--points is required" in capsys.readouterr().err
+
+
 def test_resolve_without_a_record_is_refused(tmp_path: Path) -> None:
     make_assignment(tmp_path)
 

@@ -9,7 +9,7 @@
     eyeliner submissions list [--root DIR]
     eyeliner submissions map SUBMISSION --student LOGIN [--student LOGIN ...] [--root DIR]
     eyeliner submissions check [--root DIR]
-    eyeliner grade record --submission ID --item ID --points N [--status ...] [--evidence TEXT]
+    eyeliner grade record --submission ID --item ID [--points N] [--status ...] [--evidence TEXT]
     eyeliner grade check [--root DIR] [--ledger PATH]
     eyeliner grade summary [--root DIR]
     eyeliner report csv --column TEXT [--out PATH] [--root DIR]
@@ -56,6 +56,7 @@ from eyeliner.rubric import (
     to_markdown,
 )
 from eyeliner.scoring import (
+    STATUSES,
     Record,
     ScoringError,
     append_ledger,
@@ -561,7 +562,10 @@ def run_grade_record(world: World, arguments: argparse.Namespace) -> int:
         status = base.status
 
     elif points is None:
-        return _fail("--points is required unless --confirm keeps the score it names", 2)
+        if status == "scored":
+            return _fail("--points is required for a scored record", 2)
+
+        points = 0.0
 
     at = datetime.now().astimezone().isoformat(timespec="seconds")
     shape, text = ("", "")
@@ -989,7 +993,7 @@ def build_parser() -> argparse.ArgumentParser:
     record.add_argument(
         "--points", type=float, default=None, help="required unless --confirm keeps the score"
     )
-    record.add_argument("--status", default="scored", choices=["scored", "needs_human", "excluded"])
+    record.add_argument("--status", default="scored", choices=list(STATUSES))
 
     record.add_argument("--evidence", default="", help="page number or quote")
     record.add_argument("--rationale", default="", help="why this score, in one sentence")
