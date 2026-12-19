@@ -31,6 +31,10 @@ points at. Add a date only when a decision replaces an earlier one. Do not recor
 | An unknown key anywhere in a policy is fatal | A misspelled `feedback_dir` that is silently ignored is a setting the author believes is in force. Refusing is the only honest answer. | `docs/POLICY.md` |
 | The scaffold is two half items in one group, not one whole item | A single item worth the whole total teaches a shape no exam uses; two items show what to copy without asking how many questions the exam has. | `docs/RUBRIC-FORMAT.md` |
 | The scaffold stops at `missing` and `correct` | The five-band vocabulary is one course's wording. Shipping it would bake a rubric language into the engine, so the user adds the bands their rubric actually has. | `docs/RUBRIC-FORMAT.md` |
+| The input is `roster/roster.csv` and the output is `grades/grades.csv` | The export is evidence of what came in. Separate directories make "what came in" and "what went out" impossible to confuse, and the output can no longer sit on top of the evidence. | `docs/GRADEBOOK.md` |
+| `mapping.csv` lives in `roster/`, not at the root | It joins a PDF to a student in the roster; one directory then holds everything that says who is in this assignment. | `docs/POLICY.md` |
+| `init` creates `submissions/`, `roster/` and `grades/` | A TA's first command should either work or say what is missing; an empty scaffold is a better failure than a missing folder discovered one `exit 2` at a time. | `docs/QUICKSTART.md` |
+| No fallback for a 0.2.0 folder's root `grades.csv` | Reading two layouts would mean two answers to "where is the export". One breaking release, with the move written down, is cheaper than a permanent ambiguity. | `CHANGELOG.md` |
 | `rubric add-item` writes nothing when the file no longer adds up | A rubric whose items and total disagree makes every grade wrong in the same way; `--total` is the deliberate way to accept a new total, and a refusal is the cheap one. | `docs/RUBRIC-FORMAT.md`, `tests/test_cli.py` |
 
 ## 2. Rejected approaches (do not reopen without a new reason)
