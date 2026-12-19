@@ -8,9 +8,6 @@ short-lived branch, and every change lands as one squashed commit. The shapes be
 
 ```
 feat: pinned the trunk, the branch names and the squash landing.
-
-What: one file now decides the trunk, the side-branch names and how a change
-lands, so the gates and the agents read the same rules.
 ```
 
 A subject is conventional: one of `branch.types` (`feat`, `fix`, `refactor`, `chore`, `docs`, `test`,
@@ -20,8 +17,9 @@ required, so `chore(ci): ...` and `fix(canvas): ...` both pass.
 **A subject ends with a period**, and so does every paragraph and every bullet in a pull request
 (`add_period` is `"require"` throughout). That is the one rule easiest to forget when writing by hand.
 
-The body has one required section (`commits.body_required`): `What` says what the commit changes, in
-the past tense. It does not argue for the change — the pull request carries the reasoning.
+A body is optional (`commits.body_required = []`). When a commit needs one, keep it to a single
+`What` paragraph in the past tense: what changed, not why it was worth changing. The reasoning, the
+tests and the risk belong to the pull request, and under a squash that body is the one that lands.
 
 A commit goes to a side branch, never straight to `main` (`allow_direct_to_default = false`); it
 reaches the trunk by being squashed into one commit there.
