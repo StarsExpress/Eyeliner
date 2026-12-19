@@ -17,18 +17,18 @@ grading-folder/
 ## 1. Install, once
 
 ```
-python3 -m pip install "git+https://github.com/StarsExpress/Eyeliner@v0.6.0"
-eyeliner --version        # prints 0.6.0
+python3 -m pip install "git+https://github.com/StarsExpress/Eyeliner@v0.7.0"
+eyeliner --version        # prints 0.7.0
 ```
 
-If pip says it cannot find `v0.6.0`, the tag has not been published yet — ask the maintainer, or install
+If pip says it cannot find `v0.7.0`, the tag has not been published yet — ask the maintainer, or install
 a checkout with `pip install -e .` while that is sorted out.
 
 If `pip` refuses with `externally-managed-environment`, use a virtualenv:
 
 ```
 python3 -m venv .venv && source .venv/bin/activate
-pip install "git+https://github.com/StarsExpress/Eyeliner@v0.6.0"
+pip install "git+https://github.com/StarsExpress/Eyeliner@v0.7.0"
 ```
 
 ## 2. Check the folder before anyone grades
@@ -76,6 +76,7 @@ mapping with `eyeliner submissions map`, then writes one record per item with
 Two things to watch while it works:
 
 - **It must not guess a name.** If it says two students match a name, answer it — do not let it pick.
+  A PDF it cannot resolve is left unmapped and the run continues; `submissions check` lists it.
 - **It must not score what it cannot read.** That is `needs_human`, and it comes back to you.
 
 ## 4. The four commands you run yourself

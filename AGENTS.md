@@ -40,9 +40,12 @@ the mistake.
 1. **Check the folder.** `eyeliner rubric check` must pass; `eyeliner submissions check` lists
    PDFs nobody is mapped to and students who did not submit.
 2. **Map each PDF.** Read page 1 and note every submitter's name. Then, for each name:
-   `eyeliner gradebook find "<name>"`. If it returns more than one student, stop and ask the human
-   — never pick one. Record the whole group at once:
+   `eyeliner gradebook find "<name>"`. If it returns more than one student, never pick one: leave
+   that PDF unmapped and go on to the next, so one doubtful cover page does not stall the run. Record
+   the whole group at once:
    `eyeliner submissions map <submission> --student <login> [--student <login> ...]`.
+   `submissions check` and `grade status` keep naming whatever is left unmapped, and the export waits
+   for it, so nothing is forgotten by moving on.
 3. **Grade one PDF at a time.** For each rubric item: find the evidence on the page first, then pick a
    score the item allows, then write it:
    `eyeliner grade record --submission <id> --item <id> --points <n> --evidence "<page or quote>" --rationale "<one sentence>"`.

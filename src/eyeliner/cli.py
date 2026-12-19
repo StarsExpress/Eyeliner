@@ -725,8 +725,19 @@ def run_grade_status(world: World, as_json: bool) -> int:
             }
         )
 
+    unmapped = [
+        {"submission": path.stem, "path": str(path)}
+        for path in scan(world.policy)
+        if not world.mapping.get(path.stem)
+    ]
+
     if as_json:
-        print(json.dumps({"complete": not entries, "submissions": entries}, indent=2))
+        print(
+            json.dumps(
+                {"complete": not entries and not unmapped, "submissions": entries, "unmapped": unmapped},
+                indent=2,
+            )
+        )
 
         return 0
 
@@ -737,7 +748,11 @@ def run_grade_status(world: World, as_json: bool) -> int:
             f"needs_human: {', '.join(entry['needs_human']) or '-'}"
         )
 
-    if not entries:
+    if unmapped:
+        names = ", ".join(entry["submission"] for entry in unmapped)
+        print(f"{PREFIX} {len(unmapped)} unmapped PDF(s): {names} — the export waits for these")
+
+    if not entries and not unmapped:
         print(f"{PREFIX} nothing is open")
 
     return 0
