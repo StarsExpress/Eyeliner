@@ -58,8 +58,15 @@ eyeliner init --template single --total 40   # or one item worth the whole total
 
 ## 3. Let the agent map and grade
 
-Open this folder in whatever agent you use — ChatGPT, Claude, DeepSeek, Gemini, a desktop app — and
-say one sentence:
+Before it scores anything, check what it can see. Open this folder in the agent and ask:
+
+> Open `submissions/1001.pdf`. Who is named on page 1, and how many pages does the file have?
+
+If it cannot answer both, it cannot grade this assignment: the engine never reads a PDF, so the agent is
+the only thing that does. A harness that can only see page images still works — it is just slower — and
+one that cannot open the file at all cannot grade at all.
+
+Then say one sentence:
 
 > Grade the submissions in `submissions/` against `.eyeliner/rubric.toml`.
 

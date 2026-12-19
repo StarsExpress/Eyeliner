@@ -31,6 +31,8 @@ points at. Add a date only when a decision replaces an earlier one. Do not recor
 | An unknown key anywhere in a policy is fatal | A misspelled `feedback_dir` that is silently ignored is a setting the author believes is in force. Refusing is the only honest answer. | `docs/POLICY.md` |
 | The scaffold is two half items in one group, not one whole item | A single item worth the whole total teaches a shape no exam uses; two items show what to copy without asking how many questions the exam has. | `docs/RUBRIC-FORMAT.md` |
 | The scaffold stops at `missing` and `correct` | The five-band vocabulary is one course's wording. Shipping it would bake a rubric language into the engine, so the user adds the bands their rubric actually has. | `docs/RUBRIC-FORMAT.md` |
+| Evidence cites the PDF's page index, not the number printed on the paper | A scan carries two numbers and only one is stable; the reviewer opens the file, so the file's index is what they can act on, and the printed number is mentioned beside it when it differs. | `docs/RUBRIC-FORMAT.md` |
+| The capability check is a sentence in the protocol, not a command | The engine cannot test what an agent's tools can do; the smallest honest check is the agent answering two questions about one file, and stopping if it cannot. | `AGENTS.md` |
 | Grading stays single-writer | Nothing locks the ledger or the mapping, and a lock would add a failure mode a killed process leaves behind. `grade status` tells a resumed run where to start, and a fan-out runner hands out submissions while recording in one process. | `docs/GRADING-PROTOCOL.md` |
 | Two stamps per record, `shape` and `text` | "The score set changed" and "the words changed" cost different amounts: the first can invalidate a score, the second only asks for a second look. One hash would force a re-grade for a typo. | `docs/GRADING-PROTOCOL.md` |
 | A changed `shape` blocks `report csv`; a changed `text` only warns | Fail closed where the score may no longer be legal, and stay out of the way where it still is. | `docs/GRADING-PROTOCOL.md` |
@@ -71,6 +73,9 @@ points at. Add a date only when a decision replaces an earlier one. Do not recor
   retry policy, and it removes the moment where a human decides the run should start.
 - Storing the mapping inside the ledger. The mapping is needed before the first score exists, and it
   survives a rubric edit that invalidates scores.
+- Validating `p.N` against the file's real page count. It reverses "the engine reads no PDF" for a string
+  check, and it needs a parser that survives encrypted and linearized files; the convention plus a
+  reviewer's eye is cheaper than that.
 - Embedding a PDF library so the engine reads the scans itself. Rendering and OCR are the agent's job;
   a library here would imply the engine is judging the work rather than checking the judgement.
 - Filling every row of the target column with 0 before grading. It hides the difference between "not

@@ -287,7 +287,9 @@ check-before-write that `grade record` gives the ledger, not a second format.
 
 `evidence` decides what a scored record must carry:
 
-- `page`: a page number from the scan. The default, because a scan has pages and a page is checkable.
+- `page`: the PDF's own page index, counting the cover as page 1. The default, because a scan has pages
+  and a page is checkable. When the number printed on the paper differs from the file's index, cite the
+  index and mention the printed one — `p.3 (printed 2)` — so a reviewer opens the page the score means.
 - `quote`: a short verbatim quote. Use it when the item is about a specific sentence.
 - `none`: nothing. Use it only when the work is unambiguous on its face — never to skip the work.
 
