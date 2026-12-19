@@ -30,7 +30,6 @@ from __future__ import annotations
 
 import argparse
 import re
-import shutil
 import sys
 from dataclasses import dataclass
 from datetime import datetime
@@ -80,6 +79,14 @@ PREFIX = "[eyeliner]"
 
 # The two rubric scaffolds `init` can write: a grouped exam-shaped example, or one single item.
 TEMPLATE_FILES = {"exam": "rubric.toml", "single": "rubric-single.toml"}
+
+# The folders `init` creates, and the one line it prints about each, because the folder is the
+# interface a TA meets first.
+DIRECTORIES = {
+    "submissions": "one PDF per hand-in, named by its submission id",
+    "roster": "roster.csv, the Canvas export, and mapping.csv beside it",
+    "grades": "grades.csv, the ledger and the reports land here",
+}
 
 _TOTAL_LINE = re.compile(r"(?m)^total_points\s*=\s*[^\n]*$")
 _ITEM_TABLE = re.compile(r"(?m)^\s*\[\[items\]\]\s*$")
@@ -195,7 +202,13 @@ def run_init(root: Path, force: bool, total: float, template: str = "exam") -> i
         destination.write_text(text, encoding="utf-8")
         written.append(destination)
 
-    mapping = root.resolve() / "mapping.csv"
+    for name, purpose in DIRECTORIES.items():
+        folder = root.resolve() / name
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / ".gitkeep").touch()
+        print(f"{PREFIX} {name + '/':12} {purpose}")
+
+    mapping = root.resolve() / "roster" / "mapping.csv"
 
     if not mapping.exists():
         write_mapping(mapping, {})
@@ -603,7 +616,7 @@ def run_grade_summary(world: World) -> int:
     return 0
 
 
-def run_report_csv(world: World, column_name: str | None, out: Path | None, in_place: bool) -> int:
+def run_report_csv(world: World, column_name: str | None, out: Path | None) -> int:
     path = world.policy.resolve(world.policy.section("grading")["ledger"])
 
     try:
@@ -647,13 +660,7 @@ def run_report_csv(world: World, column_name: str | None, out: Path | None, in_p
 
     fill_gradebook(world.gradebook, name, ledger, world.rubric, world.submissions)
 
-    if in_place:
-        original = world.gradebook.path
-        shutil.copy2(original, original.with_suffix(original.suffix + ".bak"))
-        destination = original
-
-    else:
-        destination = out or world.policy.resolve(world.policy.section("report")["out"])
+    destination = out or world.policy.resolve(world.policy.section("report")["out"])
 
     world.gradebook.write(destination)
 
@@ -661,9 +668,7 @@ def run_report_csv(world: World, column_name: str | None, out: Path | None, in_p
     scored = sum(len(row.submission.students) for row in rows)
     print(f"{PREFIX} wrote {destination}")
     print(f"{PREFIX} column '{column.name}': {scored} student(s) scored, {len(unsubmitted)} blank")
-
-    if not in_place:
-        print(f"{PREFIX} the downloaded gradebook was not touched; pass --in-place to overwrite it")
+    print(f"{PREFIX} the roster was not touched; it is the record of what came in")
 
     return 0
 
@@ -840,10 +845,9 @@ def build_parser() -> argparse.ArgumentParser:
     report_actions = report.add_subparsers(dest="action", required=True)
     csv = report_actions.add_parser("csv", help="write one column of the gradebook")
     csv.add_argument("--root", **root)
-    csv.add_argument("--column", default=None, help="the assignment's column in grades.csv")
+    csv.add_argument("--column", default=None, help="the assignment's column in the roster")
 
     csv.add_argument("--out", type=Path, default=None, help="where to write the filled copy")
-    csv.add_argument("--in-place", action="store_true", help="overwrite grades.csv (keeps a .bak)")
 
     docs = report_actions.add_parser(
         "docs", help="one grading report per student, under grades/reports/"
@@ -937,7 +941,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if arguments.command == "report":
         if arguments.action == "csv":
-            return run_report_csv(world, arguments.column, arguments.out, arguments.in_place)
+            return run_report_csv(world, arguments.column, arguments.out)
 
         return run_report_docs(world)
 

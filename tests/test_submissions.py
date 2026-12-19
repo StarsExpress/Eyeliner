@@ -23,21 +23,21 @@ from helpers import make_assignment, write
 def world(tmp_path: Path):
     make_assignment(tmp_path)
     policy = load_policy(tmp_path)
-    gradebook = load_gradebook(tmp_path / "grades.csv")
-    mapping = read_mapping(tmp_path / "mapping.csv")
+    gradebook = load_gradebook(tmp_path / "roster/roster.csv")
+    mapping = read_mapping(tmp_path / "roster/mapping.csv")
 
     return policy, gradebook, mapping
 
 
 def test_the_mapping_round_trips(tmp_path: Path) -> None:
-    path = tmp_path / "mapping.csv"
+    path = tmp_path / "roster/mapping.csv"
     write_mapping(path, {"b": ["x", "y"], "a": ["z"]})
 
     assert read_mapping(path) == {"a": ["z"], "b": ["x", "y"]}
 
 
 def test_a_mapping_without_the_columns_is_refused(tmp_path: Path) -> None:
-    path = write(tmp_path, "mapping.csv", "pdf,who\n1,a\n")
+    path = write(tmp_path, "roster/mapping.csv", "pdf,who\n1,a\n")
 
     with pytest.raises(SubmissionsError, match="submission"):
         read_mapping(path)
@@ -109,7 +109,7 @@ def test_mapping_a_pdf_replaces_its_previous_students(tmp_path: Path) -> None:
     updated = map_submission(policy, "1002", ["carol", "dave"], gradebook)
 
     assert updated["1002"] == ["carol", "dave"]
-    assert read_mapping(tmp_path / "mapping.csv")["1002"] == ["carol", "dave"]
+    assert read_mapping(tmp_path / "roster/mapping.csv")["1002"] == ["carol", "dave"]
 
 
 def test_mapping_an_unknown_login_is_refused(tmp_path: Path) -> None:

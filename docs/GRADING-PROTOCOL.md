@@ -58,7 +58,7 @@ The file name is an opaque submission id (`1001.pdf`). The students are on the f
    - **Nobody is doubled.** `submissions check` refuses a login that appears on two PDFs. If a student
      submitted twice, a human decides which hand-in counts, then one of the mappings is corrected.
 
-The mapping can be edited by hand (`mapping.csv`) — it is a plain two-column CSV. Re-running
+The mapping can be edited by hand (`roster/mapping.csv`) — it is a plain two-column CSV. Re-running
 `map` for a PDF replaces that PDF's rows and nothing else.
 
 ## Grading one item
@@ -138,7 +138,7 @@ deliberately and visibly, not by editing history.
 ```
 eyeliner grade check        # 0 = every item scored, every score supported
 eyeliner grade summary      # totals and open items per submission
-eyeliner report csv --column "Essay 1 Written"   # grades.filled.csv
+eyeliner report csv --column "Essay 1 Written"   # grades/grades.csv
 ```
 
 `grade check` is the gate. It fails on an unsupported score, a missing evidence, a duplicate, an

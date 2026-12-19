@@ -3,6 +3,22 @@
 Every release is a git tag, and every grading folder pins one. Read the entry for the version you are
 upgrading to before you re-run anything on a folder that already has grades in it.
 
+## 0.3.0
+
+### Breaking
+
+- **The folder layout changed.** The Canvas export is `roster/roster.csv`, the mapping is
+  `roster/mapping.csv`, and the filled table is `grades/grades.csv`. A folder built by 0.2.0 is not
+  half-read: move the files, or point `[gradebook] path`, `[submissions] mapping` and `[report] out` at
+  the old ones.
+- **`report csv --in-place` is gone**, and so is the `.bak`. The output no longer sits on top of the
+  input, so there is nothing to overwrite and no flag to forget.
+
+### Added
+
+- **`init` builds the tree**: `submissions/`, `roster/` and `grades/`, each with one line saying what
+  belongs in it, and `roster/mapping.csv` beside the roster it joins.
+
 ## 0.2.0
 
 ### Added

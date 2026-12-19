@@ -26,8 +26,8 @@ class FakeClient:
 def world(tmp_path: Path):
     make_assignment(tmp_path)
     policy = load_policy(tmp_path)
-    gradebook = load_gradebook(tmp_path / "grades.csv")
-    submissions = build_submissions(policy, gradebook, read_mapping(tmp_path / "mapping.csv"))
+    gradebook = load_gradebook(tmp_path / "roster/roster.csv")
+    submissions = build_submissions(policy, gradebook, read_mapping(tmp_path / "roster/mapping.csv"))
 
     return policy, gradebook, submissions
 

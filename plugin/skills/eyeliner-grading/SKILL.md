@@ -11,7 +11,7 @@ rubric allows. The `eyeliner` command refuses everything else, so a refusal is a
 
 ## 0. Establish the context
 
-Run these from the grading folder (the one holding `grades.csv`, `submissions/` and `.eyeliner/`):
+Run these from the grading folder (the one holding `roster/roster.csv`, `submissions/` and `.eyeliner/`):
 
 ```
 eyeliner rubric check         # must exit 0
@@ -114,18 +114,17 @@ eyeliner canvas send         # dry run: who would receive which report
 and tell the human which PDF and which item. `report csv` refuses to run while anything is unfinished;
 once it runs, say which file it wrote and how many students were scored and left blank.
 
-Do not run `report csv --in-place` unless a human explicitly asks: it overwrites the downloaded export
-(keeping a `.bak`). Do not run `canvas send --execute` unless a human explicitly asks: it posts a
-comment with the report on every student's Canvas submission.
+Do not run `canvas send --execute` unless a human explicitly asks: it posts a comment with the
+report on every student's Canvas submission.
 
 ## Hard rules
 
 - Never write a score the item does not allow.
 - Never write a zero for work you could not read.
 - Never map a name to a student when the match is ambiguous.
-- Never edit `grades/scores.jsonl` or `mapping.csv` by hand instead of the commands.
+- Never edit `grades/scores.jsonl` or `roster/mapping.csv` by hand instead of the commands.
 - Never grade a student by matching their work to another submission's.
 - Never skip an item because it is hard to find; that is `needs_human`.
 - Never mention a student's name inside a rationale; refer to the page, not the person.
-- Never overwrite `grades.csv` without being asked.
+- Never overwrite `roster/roster.csv` without being asked.
 - Never post to Canvas (`canvas send --execute`) without being asked.

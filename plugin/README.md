@@ -41,7 +41,7 @@ If you are grading rather than maintaining, start with `docs/QUICKSTART.md` inst
 
 
 The plugin assumes `eyeliner` is on `PATH` (see the repo README, "Install") and that the current
-folder is a grading folder: `grades.csv`, `submissions/`, `mapping.csv` and `.eyeliner/`.
+folder is a grading folder: `roster/roster.csv`, `submissions/`, `roster/mapping.csv` and `.eyeliner/`.
 
 Load it for one session from the repo root:
 

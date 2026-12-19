@@ -22,7 +22,7 @@ def test_init_writes_the_three_files(tmp_path: Path) -> None:
     assert main(["init", "--root", str(tmp_path)]) == 0
     assert (tmp_path / ".eyeliner/eyeliner.toml").is_file()
     assert (tmp_path / ".eyeliner/rubric.toml").is_file()
-    assert (tmp_path / "mapping.csv").read_text().strip() == "submission,login"
+    assert (tmp_path / "roster/mapping.csv").read_text().strip() == "submission,login"
 
 
 def test_init_takes_the_assignments_own_total(tmp_path: Path) -> None:
@@ -195,7 +195,7 @@ def test_mapping_a_pdf_records_its_students(tmp_path: Path, capsys) -> None:
     )
 
     assert code == 0
-    assert "dave" in (tmp_path / "mapping.csv").read_text()
+    assert "dave" in (tmp_path / "roster/mapping.csv").read_text()
 
 
 def test_mapping_a_pdf_that_does_not_exist_is_refused(tmp_path: Path) -> None:
@@ -314,7 +314,7 @@ def test_report_csv_writes_a_copy(tmp_path: Path) -> None:
 
     assert main(["report", "csv", "--root", str(tmp_path)]) == 0
 
-    filled = load_gradebook(tmp_path / "grades.filled.csv")
+    filled = load_gradebook(tmp_path / "grades/grades.csv")
 
     assert filled.rows[3][5] == "28"
     assert filled.rows[4][5] == "28"
@@ -322,14 +322,17 @@ def test_report_csv_writes_a_copy(tmp_path: Path) -> None:
     assert filled.rows[6][5] == ""
 
 
-def test_report_csv_in_place_keeps_a_backup(tmp_path: Path) -> None:
+def test_report_csv_writes_into_grades_and_leaves_the_roster_alone(tmp_path: Path) -> None:
     make_assignment(tmp_path)
     full_ledger(tmp_path)
+    roster = (tmp_path / "roster/roster.csv").read_text(encoding="utf-8")
 
-    assert main(["report", "csv", "--root", str(tmp_path), "--in-place"]) == 0
-    assert (tmp_path / "grades.csv.bak").is_file()
+    assert main(["report", "csv", "--root", str(tmp_path)]) == 0
 
-    filled = load_gradebook(tmp_path / "grades.csv")
+    assert (tmp_path / "grades/grades.csv").is_file()
+    assert (tmp_path / "roster/roster.csv").read_text(encoding="utf-8") == roster
+
+    filled = load_gradebook(tmp_path / "grades/grades.csv")
 
     assert filled.rows[3][5] == "28"
 
@@ -359,7 +362,7 @@ def test_a_folder_without_a_policy_is_bad_input(tmp_path: Path, capsys) -> None:
 
 def test_a_missing_gradebook_is_bad_input(tmp_path: Path, capsys) -> None:
     make_assignment(tmp_path)
-    (tmp_path / "grades.csv").unlink()
+    (tmp_path / "roster/roster.csv").unlink()
 
     assert main(["submissions", "check", "--root", str(tmp_path)]) == 2
     assert "cannot read the gradebook" in capsys.readouterr().err
@@ -405,7 +408,7 @@ def test_report_csv_refuses_an_unmapped_pdf(tmp_path: Path, capsys) -> None:
 
     assert main(["report", "csv", "--root", str(tmp_path)]) == 1
     assert "the mapping has" in capsys.readouterr().err
-    assert not (tmp_path / "grades.filled.csv").exists()
+    assert not (tmp_path / "grades/grades.csv").exists()
 
 
 def test_grade_check_refuses_an_unmapped_pdf(tmp_path: Path, capsys) -> None:

@@ -17,8 +17,8 @@ from helpers import full_ledger, make_assignment, record, write_ledger
 def world(tmp_path: Path):
     make_assignment(tmp_path)
     policy = load_policy(tmp_path)
-    gradebook = load_gradebook(tmp_path / "grades.csv")
-    submissions = build_submissions(policy, gradebook, read_mapping(tmp_path / "mapping.csv"))
+    gradebook = load_gradebook(tmp_path / "roster/roster.csv")
+    submissions = build_submissions(policy, gradebook, read_mapping(tmp_path / "roster/mapping.csv"))
 
     return rubric_from_policy(policy), submissions
 
@@ -57,8 +57,8 @@ def test_a_report_shows_the_band(tmp_path: Path) -> None:
         policy=POLICY.replace("total_points = 40", "total_points = 10"),
     )
     policy = load_policy(tmp_path)
-    gradebook = load_gradebook(tmp_path / "grades.csv")
-    submissions = build_submissions(policy, gradebook, read_mapping(tmp_path / "mapping.csv"))
+    gradebook = load_gradebook(tmp_path / "roster/roster.csv")
+    submissions = build_submissions(policy, gradebook, read_mapping(tmp_path / "roster/mapping.csv"))
     ledger = read_ledger(
         write_ledger(
             tmp_path,

@@ -6,26 +6,27 @@
 #
 # The folder this file sits in looks like this:
 #
-#     grades.csv          the Canvas gradebook a grader downloaded
+#     roster/roster.csv   the Canvas gradebook a grader downloaded
+#     roster/mapping.csv  which students each PDF belongs to
 #     submissions/        one PDF per hand-in, named by its submission id
-#     mapping.csv         which students each PDF belongs to (the mapping)
+#     grades/             the output: grades.csv, the ledger, the reports
 #     .eyeliner/          this file and the rubric
 
 [assignment]
 id = "essay-1"                # the assignment this policy grades
 total_points = 0              # 0 = take it from the rubric (totals differ per assignment)
-engine = ">=0.2.0"            # the release this policy was written for
+engine = ">=0.3.0"            # the release this policy was written for
 
 [rubric]
 path = ".eyeliner/rubric.toml"    # the rubric an agent reads and the ledger is checked against
 
 [gradebook]
-path = "grades.csv"          # the Canvas export, never edited unless --in-place is passed
-column = ""                  # this assignment's column, e.g. "Essay 1 Written"; --column wins
+path = "roster/roster.csv"   # the Canvas export, never edited
+column = ""                  # the one assignment column this run fills, e.g. "Essay 1 Written"
 
 [submissions]
 dir = "submissions"          # one PDF per hand-in; the file name is the submission id
-mapping = "mapping.csv"      # submission,login — the only place a PDF meets a person
+mapping = "roster/mapping.csv"   # submission,login — the only place a PDF meets a person
 
 [grading]
 ledger = "grades/scores.jsonl"     # append-only JSON Lines, one record per submission and item
@@ -34,7 +35,7 @@ require_all_items = true           # a submission with an ungraded item fails `g
 allow_partial_credit = true
 
 [report]
-out = "grades.filled.csv"          # the filled copy; grades.csv is untouched by default
+out = "grades/grades.csv"          # the same table with that one column filled
 reports_dir = "grades/reports"     # one grading report per student
 
 [canvas]

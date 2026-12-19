@@ -20,7 +20,5 @@ instead; a gradebook filled from an incomplete ledger is a wrong gradebook.
 6. `eyeliner canvas send` — this is a dry run. Report who would receive a report and how many are
    already sent. Do not add `--execute` unless the human asked for it.
 
-Do not pass `--in-place` unless the human explicitly asks for it.
-
 Report: the file path, the column name, how many students were scored, how many were left blank, and
 anything that looks anomalous (a total of 0, a blank row for a student you believe submitted).

@@ -12,9 +12,9 @@ Five inputs, three outputs, and nothing else. The agent is not in this picture y
 ```mermaid
 flowchart TB
     subgraph inputs["what a grader hands over"]
-        G["grades.csv<br/>every student, every column"]
+        G["roster/roster.csv<br/>every student, every column"]
         S["submissions/<br/>one PDF per hand-in"]
-        M["mapping.csv<br/>submission,login"]
+        M["roster/mapping.csv<br/>submission,login"]
         R[".eyeliner/rubric.toml<br/>what each point is for"]
         P[".eyeliner/eyeliner.toml<br/>where everything lives"]
     end
@@ -25,7 +25,7 @@ flowchart TB
 
     subgraph outputs["what comes out"]
         L["grades/scores.jsonl<br/>one line per submission and item"]
-        F["grades.filled.csv<br/>one column of the export"]
+        F["grades/grades.csv<br/>one column of the export"]
         D["grades/reports/LOGIN/<br/>grade_report.md + .json"]
     end
 
@@ -39,7 +39,7 @@ flowchart TB
     L --> D
 ```
 
-`mapping.csv` and the rubric are the only files the engine trusts without checking a shape it did not
+`roster/mapping.csv` and the rubric are the only files the engine trusts without checking a shape it did not
 write: the mapping is written by `submissions map`, the rubric by a human, and each is validated on
 load.
 
@@ -63,14 +63,14 @@ sequenceDiagram
     CLI-->>Agent: every item and the scores it allows
 
     Agent->>CLI: submissions check
-    CLI->>FS: read submissions/, mapping.csv, grades.csv
+    CLI->>FS: read submissions/, roster/mapping.csv, roster/roster.csv
 
     loop every unmapped PDF
         Agent->>Agent: read page 1, note the names
         Agent->>CLI: gradebook find "Name"
         CLI-->>Agent: one login, or several (then ask)
         Agent->>CLI: submissions map ID --student login ...
-        CLI->>FS: rewrite mapping.csv
+        CLI->>FS: rewrite roster/mapping.csv
     end
 
     loop every PDF, one at a time
@@ -82,7 +82,7 @@ sequenceDiagram
 
     Agent->>CLI: grade check
     Agent->>CLI: report csv / report docs
-    CLI->>FS: grades.filled.csv, grades/reports/
+    CLI->>FS: grades/grades.csv, grades/reports/
 
     Grader->>CLI: canvas send --execute
     CLI->>FS: attach each report, update the state file
@@ -97,7 +97,7 @@ warning — a half-finished run is not a run.
 flowchart TD
     A["rubric check"] -->|"items do not add up"| X1["stop: fix the rubric"]
     A --> B["submissions check"]
-    B -->|"a PDF has no students<br/>a login is unknown<br/>a student is on two PDFs"| X2["stop: fix mapping.csv"]
+    B -->|"a PDF has no students<br/>a login is unknown<br/>a student is on two PDFs"| X2["stop: fix roster/mapping.csv"]
     B --> C["grade record<br/>one item, one PDF"]
     C -->|"score not in the item's set"| X3["stop: pick an allowed score"]
     C -->|"scored without evidence"| X4["stop: cite the page"]
@@ -107,7 +107,7 @@ flowchart TD
     E -->|"missing item, needs_human, duplicate"| X5["stop: finish or resolve"]
     E -->|"clean"| F["report csv"]
     F -->|"mapping still incomplete"| X6["stop: nothing is written"]
-    F -->|"ok"| G["grades.filled.csv"]
+    F -->|"ok"| G["grades/grades.csv"]
     E --> H["report docs"]
     H --> I["grades/reports/"]
     I --> J["canvas send --execute"]
@@ -122,11 +122,11 @@ same set of ledger records.
 
 ```mermaid
 flowchart LR
-    PDF["submissions/1001.pdf"] --> MAP["mapping.csv<br/>1001 → alice, bob"]
+    PDF["submissions/1001.pdf"] --> MAP["roster/mapping.csv<br/>1001 → alice, bob"]
     MAP --> REC["scores.jsonl<br/>records keyed by 1001"]
     REC --> TOT["total, 28 / 40"]
-    TOT --> A["grades.csv row: alice"]
-    TOT --> B["grades.csv row: bob"]
+    TOT --> A["roster/roster.csv row: alice"]
+    TOT --> B["roster/roster.csv row: bob"]
     TOT --> RA["reports/alice/"]
     TOT --> RB["reports/bob/"]
     RA --> CA["Canvas: alice's submission"]

@@ -1,6 +1,6 @@
 # The gradebook
 
-`grades.csv` is a Canvas gradebook export. It is the only file the engine writes a score into, and it
+`roster/roster.csv` is a Canvas gradebook export. It is the only file the engine writes a score into, and it
 is written from the ledger — nothing else. This page is about its shape, how a column is chosen, and
 what the filled copy promises.
 
@@ -46,14 +46,13 @@ Three columns are refused even when they match:
 ## Writing
 
 ```
-eyeliner report csv --column "Essay 1 Written"              # -> grades.filled.csv
+eyeliner report csv --column "Essay 1 Written"              # -> grades/grades.csv
 eyeliner report csv --column "Essay 1 Written" --out mine.csv
-eyeliner report csv --column "Essay 1 Written" --in-place   # -> grades.csv, plus .bak
 ```
 
-The default is a **copy**: the file a grader downloaded is never the file that gets edited, so a bad run
-costs a rerun, not an export. `--in-place` copies `grades.csv` to `grades.csv.bak` first and then
-writes in place; the message says which happened.
+The roster is never written: `roster/roster.csv` is what came in, `grades/grades.csv` is what goes
+out, and a bad run costs a rerun rather than an export. `--out` writes somewhere else when a person
+asks for it.
 
 Rows the export did not have, and columns it did not have, are never invented. Header rows, the
 `Points Possible` row, section text and every other column are written back exactly as they were read.
