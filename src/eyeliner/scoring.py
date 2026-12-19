@@ -26,6 +26,7 @@ cover. It is not a zero, and the report counts it separately until a human resol
 
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 from dataclasses import dataclass
@@ -34,7 +35,7 @@ from pathlib import Path
 from eyeliner.rubric import Item, Rubric, fmt
 from eyeliner.submissions import Submission
 
-STATUSES = ("scored", "needs_human", "excluded")
+STATUSES = ("scored", "needs_human", "excluded", "uncovered")
 
 FIELDS = (
     "submission",
@@ -46,8 +47,17 @@ FIELDS = (
     "deduction",
     "grader",
     "at",
+    "id",
+    "supersedes",
 )
 REQUIRED_FIELDS = ("submission", "item", "status")
+
+
+def record_id(submission: str, item: str, at: str, status: str, points: float) -> str:
+    """A short, stable handle for one record, so a later one can name what it replaces."""
+    material = f"{submission}|{item}|{at}|{status}|{points}"
+
+    return hashlib.sha256(material.encode("utf-8")).hexdigest()[:12]
 
 
 class ScoringError(Exception):
@@ -65,6 +75,8 @@ class Record:
     deduction: str = ""
     grader: str = ""
     at: str = ""
+    id: str = ""
+    supersedes: str = ""
 
     def as_line(self) -> dict[str, object]:
         return {
@@ -77,6 +89,8 @@ class Record:
             "deduction": self.deduction,
             "grader": self.grader,
             "at": self.at,
+            "id": self.id,
+            "supersedes": self.supersedes,
         }
 
 
@@ -88,6 +102,7 @@ class SubmissionTotal:
     items_expected: int
     needs_human: int
     excluded: int
+    uncovered: int = 0
 
     @property
     def complete(self) -> bool:
@@ -95,7 +110,9 @@ class SubmissionTotal:
 
     @property
     def resolved(self) -> bool:
-        return self.items_scored + self.excluded == self.items_expected and not self.needs_human
+        closed = self.items_scored + self.excluded + self.uncovered
+
+        return closed == self.items_expected and not self.needs_human
 
 
 def read_ledger(path: Path) -> list[Record]:
@@ -142,17 +159,27 @@ def read_ledger(path: Path) -> list[Record]:
         except (TypeError, ValueError) as error:
             raise ScoringError(f"{path} line {number}: points must be a number") from error
 
+        submission = str(data["submission"])
+        item = str(data["item"])
+        status = str(data["status"])
+        at = str(data.get("at", ""))
+        # A ledger written before records carried ids still has to be resoluble: the handle is a
+        # function of fields that never change after the line is written.
+        ident = str(data.get("id", "")) or record_id(submission, item, at, status, points)
+
         records.append(
             Record(
-                submission=str(data["submission"]),
-                item=str(data["item"]),
+                submission=submission,
+                item=item,
                 points=points,
-                status=str(data["status"]),
+                status=status,
                 evidence=str(data.get("evidence", "")),
                 rationale=str(data.get("rationale", "")),
                 deduction=str(data.get("deduction", "")),
                 grader=str(data.get("grader", "")),
-                at=str(data.get("at", "")),
+                at=at,
+                id=ident,
+                supersedes=str(data.get("supersedes", "")),
             )
         )
 
@@ -179,7 +206,7 @@ def validate(
     """Every way the ledger disagrees with the rubric, the mapping or its own rules."""
     known = {submission.id for submission in submissions}
     problems: list[str] = []
-    seen: set[tuple[str, str]] = set()
+    latest: dict[tuple[str, str], Record] = {}
 
     for record in records:
         where = f"{record.submission} / {record.item}"
@@ -194,10 +221,18 @@ def validate(
 
             continue
 
-        if (record.submission, record.item) in seen:
-            problems.append(f"{where}: scored more than once")
+        previous = latest.get((record.submission, record.item))
 
-        seen.add((record.submission, record.item))
+        if previous is not None:
+            if not previous.id or record.supersedes != previous.id:
+                problems.append(f"{where}: scored more than once")
+
+        elif record.supersedes:
+            problems.append(
+                f"{where}: supersedes '{record.supersedes}', but nothing earlier is recorded here"
+            )
+
+        latest[(record.submission, record.item)] = record
 
         if record.status not in STATUSES:
             problems.append(f"{where}: status must be one of {list(STATUSES)}")
@@ -231,7 +266,7 @@ def validate(
             missing = [
                 item.id
                 for item in rubric.items
-                if (submission.id, item.id) not in seen
+                if (submission.id, item.id) not in latest
             ]
 
             if missing:
@@ -271,17 +306,15 @@ def totals(
     records: list[Record], rubric: Rubric, submissions: list[Submission]
 ) -> list[SubmissionTotal]:
     """One row per submission, in mapping order; `needs_human` is not folded into the total."""
-    by_submission: dict[str, list[Record]] = {
-        submission.id: [] for submission in submissions
-    }
+    latest: dict[str, dict[str, Record]] = {submission.id: {} for submission in submissions}
 
     for record in records:
-        by_submission.setdefault(record.submission, []).append(record)
+        latest.setdefault(record.submission, {})[record.item] = record
 
     result = []
 
     for submission in submissions:
-        own = by_submission.get(submission.id, [])
+        own = list(latest.get(submission.id, {}).values())
         scored = [record for record in own if record.status == "scored"]
 
         result.append(
@@ -292,6 +325,7 @@ def totals(
                 items_expected=len(rubric.items),
                 needs_human=sum(1 for record in own if record.status == "needs_human"),
                 excluded=sum(1 for record in own if record.status == "excluded"),
+                uncovered=sum(1 for record in own if record.status == "uncovered"),
             )
         )
 
@@ -304,9 +338,11 @@ def summary_line(rows: list[SubmissionTotal], rubric: Rubric) -> str:
     scored = sum(row.items_scored for row in rows)
     pending = sum(row.needs_human for row in rows)
     excluded = sum(row.excluded for row in rows)
+    uncovered = sum(row.uncovered for row in rows)
+
     students = sum(len(row.submission.students) for row in rows)
 
     return (
         f"{scored}/{expected} item(s) scored, {pending} needs_human, {excluded} excluded, "
-        f"{len(rows)} submission(s), {students} student(s)"
+        f"{uncovered} uncovered, {len(rows)} submission(s), {students} student(s)"
     )

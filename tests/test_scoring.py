@@ -90,6 +90,51 @@ def test_a_duplicate_is_refused(tmp_path: Path) -> None:
     assert any("more than once" in problem for problem in found)
 
 
+def test_a_duplicate_without_a_supersedes_is_still_refused(tmp_path: Path) -> None:
+    rubric, submissions = context(tmp_path)
+    first = Record("1001", "thesis", 0, status="needs_human", evidence="", rationale="blank", id="aaa")
+    second = Record("1001", "thesis", 9, evidence="p.3", id="bbb")
+
+    found = validate([first, second], rubric, submissions, require_all_items=False)
+
+    assert any("scored more than once" in problem for problem in found)
+
+
+def test_a_superseding_record_replaces_the_earlier_one(tmp_path: Path) -> None:
+    rubric, submissions = context(tmp_path)
+    first = Record("1001", "thesis", 0, status="needs_human", evidence="", rationale="blank", id="aaa")
+    second = Record("1001", "thesis", 9, evidence="p.3", id="bbb", supersedes="aaa")
+
+    assert validate([first, second], rubric, submissions, require_all_items=False) == []
+    assert totals([first, second], rubric, submissions)[0].scored_points == 9
+
+
+def test_a_supersedes_naming_nothing_is_refused(tmp_path: Path) -> None:
+    rubric, submissions = context(tmp_path)
+    stray = Record("1001", "thesis", 9, evidence="p.3", id="ccc", supersedes="nope")
+
+    found = validate([stray], rubric, submissions, require_all_items=False)
+
+    assert any("nothing earlier" in problem for problem in found)
+
+
+def test_uncovered_closes_an_item_without_a_score(tmp_path: Path) -> None:
+    rubric, submissions = context(tmp_path)
+    records = [
+        Record("1001", "thesis", 0, status="uncovered", evidence="", rationale="the prompt has no thesis"),
+        Record("1001", "evidence", 9, evidence="p.2"),
+        Record("1001", "structure", 5, evidence="p.1", deduction="partial"),
+        Record("1001", "style", 3, evidence=""),
+        Record("1001", "citations", 2, evidence=""),
+    ]
+
+    assert validate(records, rubric, submissions, require_all_items=False) == []
+    row = totals(records, rubric, submissions)[0]
+
+    assert row.uncovered == 1
+    assert row.resolved
+
+
 def test_an_unmapped_submission_is_refused(tmp_path: Path) -> None:
     rubric, submissions = context(tmp_path)
     ledger = read_ledger(write_ledger(tmp_path, [record("999", "thesis", 12)]))

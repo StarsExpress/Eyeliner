@@ -7,6 +7,7 @@ from pathlib import Path
 from eyeliner.cli import main
 from eyeliner.gradebook import load_gradebook
 from eyeliner.rubric import load_rubric
+from eyeliner.scoring import read_ledger
 from helpers import (
     GRADEBOOK,
     POLICY,
@@ -298,6 +299,69 @@ def test_grade_record_refuses_a_second_record(tmp_path: Path) -> None:
 
     assert main(arguments) == 0
     assert main(arguments) == 1
+
+
+def ledger_with_a_gap(root: Path) -> Path:
+    return write_ledger(
+        root,
+        [
+            record("1001", "thesis", 0, status="needs_human", evidence="", rationale="page 3 is blank"),
+            record("1001", "evidence", 9, evidence="p.2"),
+            record("1001", "structure", 5, deduction="partial"),
+            record("1001", "style", 3, evidence=""),
+            record("1001", "citations", 2, evidence=""),
+            record("1002", "thesis", 12),
+            record("1002", "evidence", 12, evidence="p.2"),
+            record("1002", "structure", 10, deduction="correct"),
+            record("1002", "style", 4, evidence=""),
+            record("1002", "citations", 2, evidence=""),
+        ],
+    )
+
+
+def test_resolve_replaces_a_needs_human(tmp_path: Path) -> None:
+    make_assignment(tmp_path)
+    ledger_with_a_gap(tmp_path)
+
+    assert main(["grade", "check", "--root", str(tmp_path)]) == 0
+    assert main(["report", "csv", "--root", str(tmp_path), "--column", "Essay 1 Written"]) == 1
+
+    resolved = main(
+        [
+            "grade", "record", "--root", str(tmp_path),
+            "--submission", "1001", "--item", "thesis",
+            "--points", "9", "--evidence", "p.3",
+            "--rationale", "read it on the re-scan", "--resolve",
+        ]
+    )
+
+    assert resolved == 0
+    assert main(["report", "csv", "--root", str(tmp_path), "--column", "Essay 1 Written"]) == 0
+
+    ledger = read_ledger(tmp_path / "grades/scores.jsonl")
+    thesis = [
+        entry for entry in ledger if entry.submission == "1001" and entry.item == "thesis"
+    ]
+
+    assert len(thesis) == 2
+    assert thesis[1].supersedes == thesis[0].id
+    assert thesis[1].status == "scored"
+
+
+def test_resolve_without_a_record_is_refused(tmp_path: Path) -> None:
+    make_assignment(tmp_path)
+
+    code = main(
+        [
+            "grade", "record", "--root", str(tmp_path),
+            "--submission", "1001", "--item", "thesis",
+            "--points", "9", "--evidence", "p.3",
+            "--rationale", "nothing to replace", "--resolve",
+        ]
+    )
+
+    assert code == 1
+    assert not (tmp_path / "grades/scores.jsonl").exists()
 
 
 def test_grade_check_and_summary(tmp_path: Path) -> None:

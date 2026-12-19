@@ -3,6 +3,23 @@
 Every release is a git tag, and every grading folder pins one. Read the entry for the version you are
 upgrading to before you re-run anything on a folder that already has grades in it.
 
+## 0.4.0
+
+### Added
+
+- **`grade record --resolve`** closes a `needs_human` without rewriting anything: the new record names
+  the one it replaces in `supersedes`, and every later read takes the latest record for a submission
+  and item.
+- **`uncovered`** joins the statuses, for an item the rubric does not cover. It closes the item without
+  a score and needs a rationale, the way `excluded` does, and it says the rubric is what is missing.
+- Every record carries a short `id`, computed on read for ledgers written before the field existed, so
+  a resolution has something to name.
+
+### Changed
+
+- A second record for the same submission and item is refused unless it names its predecessor, and the
+  message now points at `--resolve` instead of at editing the file.
+
 ## 0.3.0
 
 ### Breaking

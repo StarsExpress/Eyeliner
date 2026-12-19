@@ -110,8 +110,23 @@ eyeliner grade record --submission 1001 --item evidence --status needs_human \
 A `needs_human` is not a zero and never becomes one on its own. It counts in `grade summary`, blocks
 `report csv`, and is the list a TA works down.
 
+A person closes it with a resolution record, which replaces the note instead of rewriting it:
+
+```
+eyeliner grade record --submission 1001 --item evidence --points 9 \
+  --evidence "p.3, from the re-scan" \
+  --rationale "The re-scan arrived; the claim is supported." --resolve
+```
+
+The new line carries an `id`, and its `supersedes` names the record it replaces; every later read takes
+the latest record for a submission and item. Without `--resolve`, `grade record` still refuses a second
+record, because a score is never silently overwritten.
+
 `excluded` is the other non-score: the item does not apply (an approved extension, a part the
 assignment waived). It also needs a rationale, and it does not block the export.
+
+`uncovered` is the third: the work is legible but the rubric does not cover it. Like `excluded` it
+needs a rationale and closes the item without a score; unlike it, the missing thing is the rubric.
 
 ## What a record is
 
