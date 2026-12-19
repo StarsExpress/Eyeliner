@@ -3,6 +3,23 @@
 Every release is a git tag, and every grading folder pins one. Read the entry for the version you are
 upgrading to before you re-run anything on a folder that already has grades in it.
 
+## 0.8.0
+
+### Added
+
+- **The export reads the target column before it writes.** `[gradebook] existing` says what counts as a
+  score already there — `number` (the default), `any` (markers included) or `none` — and
+  `existing_conflict` says what happens when it disagrees with the ledger: `refuse` (the default, which
+  writes nothing and lists the cells) or `report` (fills the column and prints what it replaced).
+- Every replaced cell is named in the output (`replaced alice (1001): 85 -> 28`), so an overwrite is
+  never silent.
+- **`grade status` reports the roster as `agrees`, `conflict` or `ungraded`**, and lists a submission
+  that conflicts even when every item is scored, so the export's refusal is visible before it runs.
+
+### Changed
+
+- `report csv` can now stop on a roster somebody already graded, instead of quietly overwriting it.
+
 ## 0.7.1
 
 ### Fixed

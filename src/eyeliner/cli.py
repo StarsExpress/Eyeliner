@@ -44,7 +44,7 @@ from eyeliner.gradebook import (
     load_gradebook,
 )
 from eyeliner.policy import Policy, PolicyError, load_policy
-from eyeliner.report import fill_gradebook
+from eyeliner.report import Existing, existing_cells, fill_gradebook
 from eyeliner.reports import build_reports, write_reports
 from eyeliner.rubric import (
     Rubric,
@@ -703,6 +703,17 @@ def run_grade_status(world: World, as_json: bool) -> int:
     for record in ledger:
         latest[(record.submission, record.item)] = record
 
+    rules = world.policy.section("gradebook")
+    rows = {row.submission.id: row for row in totals(ledger, world.rubric, world.submissions)}
+    column = None
+
+    if rules["column"]:
+        try:
+            column = world.gradebook.column(rules["column"])
+
+        except GradebookError:
+            column = None
+
     entries = []
 
     for submission in world.submissions:
@@ -718,7 +729,36 @@ def run_grade_status(world: World, as_json: bool) -> int:
             and latest[(submission.id, item.id)].status == "needs_human"
         ]
 
-        if not missing and not pending:
+        conflicts = []
+        agrees = 0
+
+        if column is not None:
+            for student in submission.students:
+                value = world.gradebook.value(column.index, student.login)
+
+                if not value:
+                    continue
+
+                cell = Existing(
+                    submission.id, student.login, value, rows[submission.id].scored_points
+                )
+
+                if cell.is_conflict(rules["existing"]):
+                    conflicts.append(cell)
+
+                elif cell.agrees():
+                    agrees += 1
+
+        if conflicts:
+            roster = "conflict"
+
+        elif agrees:
+            roster = "agrees"
+
+        else:
+            roster = "ungraded"
+
+        if not missing and not pending and roster != "conflict":
             continue
 
         entries.append(
@@ -728,6 +768,11 @@ def run_grade_status(world: World, as_json: bool) -> int:
                 "students": [student.login for student in submission.students],
                 "missing": missing,
                 "needs_human": pending,
+                "roster": roster,
+                "conflicts": [
+                    {"login": cell.login, "roster": cell.value, "ledger": cell.total}
+                    for cell in conflicts
+                ],
                 "scored": len(world.rubric.items) - len(missing) - len(pending),
                 "expected": len(world.rubric.items),
             }
@@ -753,7 +798,8 @@ def run_grade_status(world: World, as_json: bool) -> int:
         print(
             f"{entry['submission']:<12} {entry['scored']}/{entry['expected']} items  "
             f"missing: {', '.join(entry['missing']) or '-'}  "
-            f"needs_human: {', '.join(entry['needs_human']) or '-'}"
+            f"needs_human: {', '.join(entry['needs_human']) or '-'}  "
+            f"roster: {entry['roster']}"
         )
 
     if unmapped:
@@ -825,6 +871,30 @@ def run_report_csv(world: World, column_name: str | None, out: Path | None) -> i
 
         return 1
 
+    gradebook_rules = world.policy.section("gradebook")
+    already = existing_cells(world.gradebook, column, rows, gradebook_rules["existing"])
+    conflicts = [cell for cell in already if cell.is_conflict(gradebook_rules["existing"])]
+
+    if conflicts and gradebook_rules["existing_conflict"] == "refuse":
+        print(
+            f"{PREFIX} refused: {len(conflicts)} cell(s) already hold a different score:",
+            file=sys.stderr,
+        )
+
+        for cell in conflicts:
+            print(
+                f"  {cell.login} ({cell.submission}): the roster says {cell.value}, "
+                f"the ledger says {fmt(cell.total)}",
+                file=sys.stderr,
+            )
+
+        print(
+            '  empty those cells, or set [gradebook] existing_conflict = "report" to replace them',
+            file=sys.stderr,
+        )
+
+        return 1
+
     fill_gradebook(world.gradebook, name, ledger, world.rubric, world.submissions)
 
     destination = out or world.policy.resolve(world.policy.section("report")["out"])
@@ -835,6 +905,11 @@ def run_report_csv(world: World, column_name: str | None, out: Path | None) -> i
     scored = sum(len(row.submission.students) for row in rows)
     print(f"{PREFIX} wrote {destination}")
     print(f"{PREFIX} column '{column.name}': {scored} student(s) scored, {len(unsubmitted)} blank")
+
+    for cell in already:
+        if not cell.agrees():
+            print(f"{PREFIX} replaced {cell.login} ({cell.submission}): {cell.value} -> {fmt(cell.total)}")
+
     print(f"{PREFIX} the roster was not touched; it is the record of what came in")
 
     return 0

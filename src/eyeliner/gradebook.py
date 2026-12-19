@@ -141,6 +141,13 @@ class Gradebook:
 
         return exact
 
+    def value(self, column: int, login: str) -> str:
+        """The cell this login holds in one column, or an empty string when the row is short."""
+        student = self.student(login)
+        row = self.rows[student.row]
+
+        return row[column].strip() if column < len(row) else ""
+
     def set_score(self, column: int, login: str, score: float) -> None:
         student = self.student(login)
         row = self.rows[student.row]

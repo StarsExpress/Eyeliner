@@ -11,7 +11,7 @@ hold shared values. The schema with defaults is `SCHEMA` in `src/eyeliner/policy
 | key | default | meaning |
 | --- | --- | --- |
 | `id` | **required** | the assignment this policy grades |
-| `engine` | `""` | minimum `eyeliner` version, as `>=0.7.1`; a policy written for a newer engine stops here |
+| `engine` | `""` | minimum `eyeliner` version, as `>=0.8.0`; a policy written for a newer engine stops here |
 | `total_points` | `0` | `0` means "take it from the rubric"; any other value must equal the rubric's total |
 
 ## `[rubric]`
@@ -26,6 +26,8 @@ hold shared values. The schema with defaults is `SCHEMA` in `src/eyeliner/policy
 | --- | --- | --- |
 | `path` | `roster/roster.csv` | the Canvas export a grader downloaded |
 | `column` | `""` | the assignment's column, by name or unique fragment; `--column` wins |
+| `existing` | `number` | what counts as a score already in that column: `number` (a cell that parses as a number), `any` (any non-empty cell, markers included), `none` (ignore the column) |
+| `existing_conflict` | `refuse` | what the export does when such a value disagrees with the ledger: `refuse` writes nothing and lists the cells, `report` fills the column and prints what it replaced |
 
 The column is matched against the export's header, ignoring case and surrounding spaces. A missing,
 ambiguous or computed column is refused with the candidates listed; see `docs/GRADEBOOK.md`.
