@@ -9,7 +9,7 @@ from eyeliner.gradebook import load_gradebook
 from eyeliner.policy import load_policy
 from eyeliner.reports import build_reports, report_markdown, write_reports
 from eyeliner.rubric import rubric_from_policy
-from eyeliner.scoring import read_ledger
+from eyeliner.scoring import Record, read_ledger
 from eyeliner.submissions import build_submissions, read_mapping
 from helpers import full_ledger, make_assignment, record, write_ledger
 
@@ -46,6 +46,15 @@ def test_the_report_names_the_group(tmp_path: Path) -> None:
     assert "**Total** 28 / 40" in text
     assert "| Thesis | 9 | 12 |" in text
     assert "**Evidence** p.1" in text
+
+
+def test_a_report_names_the_version_a_score_was_graded_under(tmp_path: Path) -> None:
+    rubric, submissions = world(tmp_path)
+    ledger = [Record("1001", "thesis", 9, evidence="p.1", version="0")]
+    reports = build_reports(ledger, rubric, submissions)
+
+    assert reports[0]["items"][0]["graded_under"] == "0"
+    assert "Graded under" in report_markdown(reports[0])
 
 
 def test_a_report_shows_the_band(tmp_path: Path) -> None:

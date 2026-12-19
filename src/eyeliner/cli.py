@@ -58,6 +58,8 @@ from eyeliner.scoring import (
     Record,
     ScoringError,
     append_ledger,
+    drift,
+    item_stamps,
     read_ledger,
     record_id,
     summary_line,
@@ -516,19 +518,26 @@ def run_grade_record(world: World, arguments: argparse.Namespace) -> int:
         if record.submission == arguments.submission and record.item == arguments.item
     ]
 
-    if previous and not arguments.resolve:
+    replacing = arguments.resolve or arguments.confirm
+
+    if previous and not replacing:
         return _fail(
             f"{arguments.submission} / {arguments.item}: already has a record; pass --resolve to "
-            "replace it, or run `grade check` to see it",
+            "re-score it or --confirm to keep it, or run `grade check` to see it",
             1,
         )
 
     supersedes = ""
+    points = arguments.points
+    deduction = arguments.deduction or ""
+    evidence = arguments.evidence or ""
 
-    if arguments.resolve:
+    if replacing:
         if not previous:
+            verb = "confirm" if arguments.confirm else "resolve"
+
             return _fail(
-                f"{arguments.submission} / {arguments.item}: nothing to resolve; record it first",
+                f"{arguments.submission} / {arguments.item}: nothing to {verb}; record it first",
                 1,
             )
 
@@ -541,19 +550,40 @@ def run_grade_record(world: World, arguments: argparse.Namespace) -> int:
 
         supersedes = previous[-1].id
 
+    status = arguments.status
+
+    if arguments.confirm:
+        base = previous[-1]
+        points = base.points
+        deduction = base.deduction
+        evidence = base.evidence
+        status = base.status
+
+    elif points is None:
+        return _fail("--points is required unless --confirm keeps the score it names", 2)
+
     at = datetime.now().astimezone().isoformat(timespec="seconds")
+    shape, text = ("", "")
+
+    if world.rubric.has_item(arguments.item):
+        shape, text = item_stamps(world.rubric.item(arguments.item))
+
     record = Record(
         submission=arguments.submission,
         item=arguments.item,
-        points=arguments.points,
-        status=arguments.status,
-        evidence=arguments.evidence or "",
+        points=points,
+        status=status,
+        evidence=evidence,
         rationale=arguments.rationale or "",
-        deduction=arguments.deduction or "",
+        deduction=deduction,
         grader=arguments.grader,
         at=at,
-        id=record_id(arguments.submission, arguments.item, at, arguments.status, arguments.points),
+        id=record_id(arguments.submission, arguments.item, at, status, points),
         supersedes=supersedes,
+        version=world.rubric.version,
+        shape=shape,
+        text=text,
+        confirm=bool(arguments.confirm),
     )
     grading = world.policy.section("grading")
     where = f"{record.submission} / {record.item}:"
@@ -618,6 +648,9 @@ def run_grade_check(world: World, ledger_override: Path | None) -> int:
             print(f"  {problem}", file=sys.stderr)
 
         return 1
+
+    for warning in drift(ledger, world.rubric):
+        print(f"{PREFIX} warning: {warning}")
 
     print(f"{PREFIX} OK - {summary_line(totals(ledger, world.rubric, world.submissions), world.rubric)}")
 
@@ -685,6 +718,23 @@ def run_report_csv(world: World, column_name: str | None, out: Path | None) -> i
                 + (f", {row.needs_human} needs_human" if row.needs_human else ""),
                 file=sys.stderr,
             )
+
+        return 1
+
+    grading = world.policy.section("grading")
+    invalid = validate(
+        ledger,
+        world.rubric,
+        world.submissions,
+        require_evidence=grading["require_evidence"],
+        require_all_items=grading["require_all_items"],
+    )
+
+    if invalid:
+        print(f"{PREFIX} refused: {len(invalid)} problem(s):", file=sys.stderr)
+
+        for problem in invalid:
+            print(f"  {problem}", file=sys.stderr)
 
         return 1
 
@@ -857,7 +907,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     record.add_argument("--submission", required=True, help="the PDF's name without .pdf")
     record.add_argument("--item", required=True, help="the rubric item id")
-    record.add_argument("--points", type=float, required=True)
+    record.add_argument(
+        "--points", type=float, default=None, help="required unless --confirm keeps the score"
+    )
     record.add_argument("--status", default="scored", choices=["scored", "needs_human", "excluded"])
 
     record.add_argument("--evidence", default="", help="page number or quote")
@@ -868,6 +920,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--resolve",
         action="store_true",
         help="replace the record this submission and item already has, keeping the history",
+    )
+    record.add_argument(
+        "--confirm",
+        action="store_true",
+        help="keep the score this submission and item already has, and say that a person looked",
     )
 
     check = grade_actions.add_parser("check", help="validate the ledger against the rubric")

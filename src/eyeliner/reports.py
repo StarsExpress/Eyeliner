@@ -83,6 +83,7 @@ def _report(
                 "deduction": band,
                 "evidence": record.evidence if record else "",
                 "rationale": record.rationale if record else "",
+                "graded_under": record.version if record else "",
             }
         )
 
@@ -151,6 +152,9 @@ def report_markdown(report: dict) -> str:
 
         if item["evidence"]:
             lines.extend([f"**Evidence** {item['evidence'].strip()}", ""])
+
+        if item["graded_under"] and item["graded_under"] != report["rubric_version"]:
+            lines.extend([f"**Graded under** rubric v{item['graded_under']}", ""])
 
         if item["rationale"]:
             lines.extend([item["rationale"].strip(), ""])
