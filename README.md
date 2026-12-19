@@ -277,11 +277,32 @@ per student and `canvas send` attaches it to their submission. Both are describe
 ## Develop
 
 ```
-pip install -e . pytest
+pip install -e .
+pip install -r requirements-dev.txt
 pytest
 ```
 
-Code style: `black -S`, one blank line before `elif` / `else` / `except` / `finally`.
+The repository keeps two gates of its own, both pinned to their `v1.0.0` releases and both run by
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml):
+
+```
+contour check      # the commit, branch and pull-request policy in .contour/policy.toml
+blusher check .    # formatting, style and naming, configured by [tool.blusher] in pyproject.toml
+```
+
+`contour` is how a change lands: `main` is the trunk, a side branch is short-lived and named
+`{type}/{slug}`, a commit is conventional, and a merge arrives through a pull request. `blusher` reads
+`[tool.blusher]` from `pyproject.toml`, where `tests/**` may skip the four rules that do not fit test
+code — type hints, abbreviations (pytest's `tmp_path`), constants above functions, and statement
+walls.
+
+Formatting, style and naming belong to Blusher, not to a separate formatter: a line stops at 120
+characters, a module starts with a docstring, and a branch (`elif` / `else` / `except` / `finally`)
+has one blank line above it. There is no `black` configuration here, so an editor that formats on save
+should read `[tool.blusher]` rather than apply a width of its own.
+
+Contour needs Python 3.11 or newer; on 3.10 the tests and Blusher still run, and only `contour check`
+is skipped.
 
 Every student in the examples, fixtures and tests is invented. No real login, name, section or
 Canvas id is written into this repo; that is why the examples use `alice`, `bob`, `carol` and

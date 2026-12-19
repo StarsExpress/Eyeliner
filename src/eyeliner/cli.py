@@ -382,7 +382,7 @@ def _mapping_problems(world: World) -> list[str]:
     return found
 
 
-def run_grade_record(world: World, arguments) -> int:
+def run_grade_record(world: World, arguments: argparse.Namespace) -> int:
     """Append ONE record, but only after the checks `grade check` would apply to it.
 
     This is the command an agent runs per rubric item, so a bad score is refused at the moment it is
@@ -588,7 +588,7 @@ def run_report_docs(world: World) -> int:
     return 0
 
 
-def run_canvas_send(world: World, arguments) -> int:
+def run_canvas_send(world: World, arguments: argparse.Namespace) -> int:
     from eyeliner.canvas import send_reports
 
     path = world.policy.resolve(world.policy.section("grading")["ledger"])
@@ -659,9 +659,11 @@ def build_parser() -> argparse.ArgumentParser:
     check = rubric_actions.add_parser("check", help="validate a rubric file")
     check.add_argument("--root", **root)
     check.add_argument("--file", type=Path, default=None, help="a rubric file to check instead")
+
     listing = rubric_actions.add_parser("list", help="one line per item")
     listing.add_argument("--root", **root)
     listing.add_argument("--file", type=Path, default=None, help="a rubric file to list instead")
+
     render = rubric_actions.add_parser("show", help="the rubric as Markdown (what an agent reads)")
     render.add_argument("--root", **root)
     render.add_argument("--item", default=None, help="only this item id")
@@ -671,6 +673,7 @@ def build_parser() -> argparse.ArgumentParser:
     gradebook_actions = gradebook.add_subparsers(dest="action", required=True)
     columns = gradebook_actions.add_parser("columns", help="every column and its points possible")
     columns.add_argument("--root", **root)
+
     find = gradebook_actions.add_parser("find", help="resolve a name from a PDF to a SIS Login ID")
     find.add_argument("name", help="a name as it appears on the PDF")
     find.add_argument("--root", **root)
@@ -679,6 +682,7 @@ def build_parser() -> argparse.ArgumentParser:
     submissions_actions = submissions.add_subparsers(dest="action", required=True)
     listing = submissions_actions.add_parser("list", help="every PDF and its students")
     listing.add_argument("--root", **root)
+
     mapper = submissions_actions.add_parser("map", help="record the students on one PDF")
     mapper.add_argument("submission", help="the PDF's name without .pdf")
     mapper.add_argument(
@@ -689,6 +693,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="a SIS Login ID; repeat for a group",
     )
     mapper.add_argument("--root", **root)
+
     check = submissions_actions.add_parser("check", help="is every PDF mapped exactly once?")
     check.add_argument("--root", **root)
 
@@ -696,14 +701,17 @@ def build_parser() -> argparse.ArgumentParser:
     grade_actions = grade.add_subparsers(dest="action", required=True)
     record = grade_actions.add_parser("record", help="validate and append ONE score")
     record.add_argument("--root", **root)
+
     record.add_argument("--submission", required=True, help="the PDF's name without .pdf")
     record.add_argument("--item", required=True, help="the rubric item id")
     record.add_argument("--points", type=float, required=True)
     record.add_argument("--status", default="scored", choices=["scored", "needs_human", "excluded"])
+
     record.add_argument("--evidence", default="", help="page number or quote")
     record.add_argument("--rationale", default="", help="why this score, in one sentence")
     record.add_argument("--deduction", default="", help="the severity band applied, if any")
     record.add_argument("--grader", default="eyeliner/agent", help="who scored it")
+
     check = grade_actions.add_parser("check", help="validate the ledger against the rubric")
     check.add_argument("--root", **root)
     check.add_argument("--ledger", type=Path, default=None, help="a ledger file to check")
@@ -715,8 +723,10 @@ def build_parser() -> argparse.ArgumentParser:
     csv = report_actions.add_parser("csv", help="write one column of the gradebook")
     csv.add_argument("--root", **root)
     csv.add_argument("--column", default=None, help="the assignment's column in grades.csv")
+
     csv.add_argument("--out", type=Path, default=None, help="where to write the filled copy")
     csv.add_argument("--in-place", action="store_true", help="overwrite grades.csv (keeps a .bak)")
+
     docs = report_actions.add_parser(
         "docs", help="one grading report per student, under grades/reports/"
     )
@@ -728,6 +738,7 @@ def build_parser() -> argparse.ArgumentParser:
     canvas_actions = canvas.add_subparsers(dest="action", required=True)
     send = canvas_actions.add_parser("send", help="post the reports (dry run by default)")
     send.add_argument("--root", **root)
+
     send.add_argument("--column", default=None, help="the assignment's gradebook column")
     send.add_argument("--only", default=None, help="send to this login only")
     send.add_argument("--course-id", type=int, default=None)

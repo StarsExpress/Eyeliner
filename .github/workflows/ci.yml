@@ -1,0 +1,55 @@
+name: checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  # Eyeliner itself runs on Python 3.10, so the tests and the style gate run on every supported
+  # version. Contour v1.0.0 needs 3.11 or newer, so the policy gate is its own job on 3.12.
+  tests:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: install
+        run: |
+          python -m pip install -e . pytest \
+            "blusher @ git+https://github.com/StarsExpress/Blusher@v1.0.0"
+
+      - name: tests
+        run: python -m pytest -q
+
+      - name: formatting, style and naming
+        run: blusher check .
+
+  policy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # `contour check` reads the default branch from history.
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: install
+        run: |
+          python -m pip install \
+            "contour @ git+https://github.com/StarsExpress/Contour@v1.0.0"
+
+      - name: version-control policy
+        run: contour check

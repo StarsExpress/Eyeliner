@@ -36,3 +36,10 @@ eyeliner = ["templates/*"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
+
+[tool.blusher]
+line-length = 120
+
+[[tool.blusher.overrides]]
+path = "tests/**"
+ignore = ["type-hints", "abbreviation", "constants-above-functions", "statement-wall"]

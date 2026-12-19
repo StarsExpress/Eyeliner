@@ -1,3 +1,5 @@
+"""The rubric reader, and every rule it enforces."""
+
 from __future__ import annotations
 
 from pathlib import Path

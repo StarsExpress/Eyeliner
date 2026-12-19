@@ -1,3 +1,5 @@
+"""The Canvas sender: dry runs, refusals, and the token it needs."""
+
 from __future__ import annotations
 
 from pathlib import Path

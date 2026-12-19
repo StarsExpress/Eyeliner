@@ -123,6 +123,7 @@ def report_markdown(report: dict) -> str:
 
         if band is not None and band.get("points") is not None:
             deduction = f"`{band['id']}` (−{fmt(band['points'])})"
+
         else:
             deduction = ""
 
@@ -136,6 +137,7 @@ def report_markdown(report: dict) -> str:
     for item in report["items"]:
         if item["status"] == "scored":
             heading = f"### {item['title']} — {fmt(item['points'])} / {fmt(item['max_points'])}"
+
         else:
             heading = f"### {item['title']} — {item['status'].replace('_', ' ')}"
 

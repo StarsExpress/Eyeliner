@@ -200,7 +200,11 @@ def load_gradebook(path: Path) -> Gradebook:
     id_column = _first(normalized, ID_HEADERS)
     section_column = _first(normalized, ("section",))
     points_row = next(
-        (index for index, row in enumerate(rows[1:5], start=1) if row and row[0].strip().lower().startswith("points possible")),
+        (
+            index
+            for index, row in enumerate(rows[1:5], start=1)
+            if row and row[0].strip().lower().startswith("points possible")
+        ),
         None,
     )
 

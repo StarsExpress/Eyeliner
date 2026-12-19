@@ -1,3 +1,5 @@
+"""The ledger: what a record may say, and what validation refuses."""
+
 from __future__ import annotations
 
 from pathlib import Path

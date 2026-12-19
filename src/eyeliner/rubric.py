@@ -24,6 +24,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from eyeliner.policy import Policy
+
 if sys.version_info >= (3, 11):
     import tomllib
 
@@ -215,7 +217,7 @@ class Item:
 
         if self.step > 0:
             steps = value / self.step
-            
+
             return math.isclose(steps, round(steps), abs_tol=1e-6)
 
         return True
@@ -612,7 +614,7 @@ def load_rubric(path: Path) -> Rubric:
     return parse_rubric(data, path)
 
 
-def rubric_from_policy(policy) -> Rubric:
+def rubric_from_policy(policy: Policy) -> Rubric:
     """The rubric the policy names, loaded from the assignment folder."""
     path = policy.resolve(policy.section("rubric")["path"])
 

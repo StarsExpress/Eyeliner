@@ -1,3 +1,5 @@
+"""Reading the Canvas export: columns, names, and the cells a score goes into."""
+
 from __future__ import annotations
 
 from pathlib import Path

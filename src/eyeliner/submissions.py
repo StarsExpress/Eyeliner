@@ -24,6 +24,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from eyeliner.gradebook import Gradebook, GradebookError, Student
+from eyeliner.policy import Policy
 
 
 class SubmissionsError(Exception):
@@ -37,11 +38,11 @@ class Submission:
     students: tuple[Student, ...]
 
 
-def mapping_path(policy) -> Path:
+def mapping_path(policy: Policy) -> Path:
     return policy.resolve(policy.section("submissions")["mapping"])
 
 
-def scan(policy) -> list[Path]:
+def scan(policy: Policy) -> list[Path]:
     """Every PDF in the submissions folder, in name order."""
     folder = policy.resolve(policy.section("submissions")["dir"])
 
@@ -103,7 +104,7 @@ def write_mapping(path: Path, mapping: dict[str, list[str]]) -> None:
 
 
 def map_submission(
-    policy, submission_id: str, logins: list[str], gradebook: Gradebook
+    policy: Policy, submission_id: str, logins: list[str], gradebook: Gradebook
 ) -> dict[str, list[str]]:
     """Record the students on one PDF, replacing whatever was there before for that id."""
     path = mapping_path(policy)
@@ -136,7 +137,7 @@ def map_submission(
 
 
 def build_submissions(
-    policy, gradebook: Gradebook, mapping: dict[str, list[str]]
+    policy: Policy, gradebook: Gradebook, mapping: dict[str, list[str]]
 ) -> list[Submission]:
     """Every mapped PDF with its students; unmapped PDFs are left for `problems` to report."""
     submissions = []
@@ -154,7 +155,7 @@ def build_submissions(
 
 
 def problems(
-    policy, gradebook: Gradebook, mapping: dict[str, list[str]]
+    policy: Policy, gradebook: Gradebook, mapping: dict[str, list[str]]
 ) -> tuple[list[str], list[Student]]:
     """Everything that would make a grade ambiguous, and the students who submitted nothing."""
     found: list[str] = []

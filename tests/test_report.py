@@ -1,3 +1,5 @@
+"""Filling one gradebook column from the ledger."""
+
 from __future__ import annotations
 
 from pathlib import Path

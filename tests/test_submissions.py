@@ -1,3 +1,5 @@
+"""The mapping between PDFs and the students on them."""
+
 from __future__ import annotations
 
 from pathlib import Path

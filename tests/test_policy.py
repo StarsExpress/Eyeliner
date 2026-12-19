@@ -1,3 +1,5 @@
+"""The policy file: defaults, required keys, and the paths that may not leave the folder."""
+
 from __future__ import annotations
 
 from pathlib import Path

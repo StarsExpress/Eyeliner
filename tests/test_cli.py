@@ -1,3 +1,5 @@
+"""The command line: exit codes, the scaffold, and what each subcommand writes."""
+
 from __future__ import annotations
 
 from pathlib import Path
