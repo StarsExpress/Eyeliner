@@ -29,6 +29,7 @@ that is not a Canvas export, a missing submissions folder). Neither 1 nor 2 ever
 from __future__ import annotations
 
 import argparse
+import re
 import shutil
 import sys
 from dataclasses import dataclass
@@ -50,6 +51,7 @@ from eyeliner.rubric import (
     RubricError,
     fmt,
     load_rubric,
+    parse_rubric_text,
     rubric_from_policy,
     to_markdown,
 )
@@ -75,6 +77,13 @@ from eyeliner.submissions import (
 )
 
 PREFIX = "[eyeliner]"
+
+# The two rubric scaffolds `init` can write: a grouped exam-shaped example, or one single item.
+TEMPLATE_FILES = {"exam": "rubric.toml", "single": "rubric-single.toml"}
+
+_TOTAL_LINE = re.compile(r"(?m)^total_points\s*=\s*[^\n]*$")
+_ITEM_TABLE = re.compile(r"(?m)^\s*\[\[items\]\]\s*$")
+_TABLE_LINE = re.compile(r"^\s*(\[\[?[^\]]+\]\]?)")
 
 # Written at the folder root only when there is no AGENTS.md yet: agents look there first, and the
 # protocol itself lives next to the policy, so one release updates one file.
@@ -160,14 +169,15 @@ def _world(root: Path) -> World | None:
     return World(policy, rubric, gradebook, mapping, submissions)
 
 
-def run_init(root: Path, force: bool, total: float) -> int:
+def run_init(root: Path, force: bool, total: float, template: str = "exam") -> int:
     target = root.resolve() / ".eyeliner"
     target.mkdir(parents=True, exist_ok=True)
     written, kept = [], []
 
     for name in ("eyeliner.toml", "rubric.toml", "AGENTS.md"):
         destination = target / name
-        source = files("eyeliner") / "templates" / name
+        source_name = TEMPLATE_FILES[template] if name == "rubric.toml" else name
+        source = files("eyeliner") / "templates" / source_name
 
         if destination.exists() and not force:
             kept.append(destination)
@@ -179,7 +189,8 @@ def run_init(root: Path, force: bool, total: float) -> int:
         if name == "rubric.toml":
             # The total belongs to the assignment, so it is substituted here rather than baked into
             # the template. Without --total the scaffold stays at 0 and `rubric check` refuses it.
-            text = text.replace("__TOTAL__", fmt(max(total, 0)))
+            points = max(total, 0)
+            text = text.replace("__TOTAL__", fmt(points)).replace("__HALF__", fmt(points / 2))
 
         destination.write_text(text, encoding="utf-8")
         written.append(destination)
@@ -242,6 +253,95 @@ def run_policy_show(root: Path) -> int:
 
             else:
                 print(f"{key} = {value}")
+
+    return 0
+
+
+def _with_total(text: str, total: float) -> str:
+    """Rewrite the one `total_points` line, so a new total is accepted on purpose."""
+    if not _TOTAL_LINE.search(text):
+        raise RubricError("the rubric has no total_points line to rewrite")
+
+    return _TOTAL_LINE.sub(f"total_points = {fmt(total)}", text, count=1)
+
+
+def _first_table(block: str) -> str:
+    """The first table header the block declares, ignoring blank lines and comments."""
+    for line in block.splitlines():
+        stripped = line.strip()
+
+        if not stripped or stripped.startswith("#"):
+            continue
+
+        match = _TABLE_LINE.match(line)
+
+        return match.group(1) if match else ""
+
+    return ""
+
+
+def _item_count(text: str) -> int:
+    """How many `[[items]]` tables a rubric text holds."""
+    return len(_ITEM_TABLE.findall(text))
+
+
+def run_rubric_add_item(
+    root: Path, file: Path | None, block_path: Path, total: float | None
+) -> int:
+    """Append one item block, but only when the whole file still validates."""
+    if file is not None:
+        path = file
+
+    else:
+        try:
+            policy = load_policy(root)
+
+        except PolicyError as error:
+            return _fail(f"policy problem: {error}")
+
+        path = policy.resolve(policy.section("rubric")["path"])
+
+    try:
+        original = path.read_text(encoding="utf-8")
+        block = (
+            sys.stdin.read()
+            if str(block_path) == "-"
+            else block_path.read_text(encoding="utf-8")
+        )
+
+    except OSError as error:
+        return _fail(f"cannot read: {error}", 2)
+
+    if not block.strip():
+        return _fail("the block is empty; nothing was appended", 2)
+
+    header = _first_table(block)
+
+    if header != "[[items]]":
+        return _fail(
+            f"the block must start with [[items]], not {header or 'a bare value'}; "
+            "an item and its bands belong together",
+            2,
+        )
+
+    merged = original.rstrip() + "\n\n" + block.strip() + "\n"
+
+    if _item_count(merged) <= _item_count(original):
+        return _fail("the block added no [[items]] table; nothing was appended", 2)
+
+    try:
+        if total is not None:
+            merged = _with_total(merged, total)
+
+        rubric = parse_rubric_text(merged, path)
+
+    except RubricError as error:
+        print(f"{PREFIX} refused, nothing was written: {error}", file=sys.stderr)
+
+        return 1
+
+    path.write_text(merged, encoding="utf-8")
+    print(f"{PREFIX} wrote {path}: {len(rubric.items)} item(s), {fmt(rubric.total_points)} points")
 
     return 0
 
@@ -648,6 +748,12 @@ def build_parser() -> argparse.ArgumentParser:
         default=0,
         help="this assignment's written total, written into the rubric scaffold",
     )
+    init.add_argument(
+        "--template",
+        choices=sorted(TEMPLATE_FILES),
+        default="exam",
+        help="the rubric scaffold: one grouped exam item pair (exam) or one single item (single)",
+    )
 
     policy = commands.add_parser("policy", help="the merged policy this folder resolves to")
     policy_actions = policy.add_subparsers(dest="action", required=True)
@@ -663,6 +769,18 @@ def build_parser() -> argparse.ArgumentParser:
     listing = rubric_actions.add_parser("list", help="one line per item")
     listing.add_argument("--root", **root)
     listing.add_argument("--file", type=Path, default=None, help="a rubric file to list instead")
+
+    adder = rubric_actions.add_parser("add-item", help="append one item block to the rubric file")
+    adder.add_argument("--root", **root)
+    adder.add_argument("--file", type=Path, default=None, help="the rubric to append to instead")
+    adder.add_argument(
+        "--from",
+        dest="block",
+        type=Path,
+        required=True,
+        help="the TOML block to append; '-' reads standard input",
+    )
+    adder.add_argument("--total", type=float, default=None, help="accept this rubric total instead")
 
     render = rubric_actions.add_parser("show", help="the rubric as Markdown (what an agent reads)")
     render.add_argument("--root", **root)
@@ -754,7 +872,7 @@ def main(argv: list[str] | None = None) -> int:
     arguments = build_parser().parse_args(argv)
 
     if arguments.command == "init":
-        return run_init(arguments.root, arguments.force, arguments.total)
+        return run_init(arguments.root, arguments.force, arguments.total, arguments.template)
 
     if arguments.command == "policy":
         return run_policy_show(arguments.root)
@@ -762,6 +880,11 @@ def main(argv: list[str] | None = None) -> int:
     if arguments.command == "rubric":
         if arguments.action == "check":
             return run_rubric_check(arguments.root, arguments.file)
+
+        if arguments.action == "add-item":
+            return run_rubric_add_item(
+                arguments.root, arguments.file, arguments.block, arguments.total
+            )
 
         if arguments.file is not None:
             try:

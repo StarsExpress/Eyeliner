@@ -4,9 +4,10 @@
 # engine takes that number from this file; nothing in the engine assumes one. A 10-point short
 # response and a 40-point essay are the same code path.
 #
-# This file is a scaffold, not a rubric. `eyeliner init --total N` writes N into the two places
-# below; without --total, `rubric check` refuses it on purpose, because a scaffold that could be
-# graded by accident is worse than no scaffold.
+# This file is a scaffold, not a rubric. `eyeliner init --total N` writes N into `total_points` and
+# splits it across the two example items (`__HALF__` each, so N/2 apiece); without --total, `rubric
+# check` refuses it on purpose, because a scaffold that could be graded by accident is worse than no
+# scaffold.
 #
 # Five item modes exist so a score is never invented:
 #   levels      the item allows exactly the scores listed in [[items.levels]]
@@ -17,20 +18,31 @@
 #
 # `evidence` says what a scored record must carry: page (default) | quote | none.
 #
-# A deductions item is written the way a manual rubric screen reads:
+# The two items below are ONE example sub-question each, under one group. Copy the pair for every
+# other sub-question, rename the ids, then move the points off `half` so the items still add up to
+# `total_points`. `eyeliner rubric add-item --from block.toml` appends a block without hand-editing
+# this file.
+#
+# A deductions item is written the way a manual rubric screen reads. Each band is the amount taken
+# off, written positive, and the score is `points` minus the band:
 #
 #   [[items]]
-#   id = "structure"
-#   group = "Essay"                   # optional: `rubric show` prints one section per group
-#   title = "Structure and organization"
-#   points = 10
+#   id = "q1-1"
+#   group = "Q1"                      # optional: `rubric show` prints one section per group
+#   title = "Q1.1 the sweep interpreted"
+#   points = 15
 #   mode = "deductions"
 #   evidence = "page"
 #
 #   [[items.deductions]]
 #   id = "missing"
-#   points = 10
-#   descriptor = "Missing or incorrect: the argument has no discernible organization."
+#   points = 15
+#   descriptor = "Missing or incorrect: no meaningful sweep shown."
+#
+#   [[items.deductions]]
+#   id = "insufficient"
+#   points = 12
+#   descriptor = "Insufficient analysis: a table is shown with no interpretation."
 #
 #   [[items.deductions]]
 #   id = "correct"
@@ -52,19 +64,40 @@ REPLACE with one or two sentences a grader reads before the first student.
 """
 
 [[items]]
-id = "replace-me"
-title = "REPLACE — an item worth the whole rubric"
-points = __TOTAL__
-mode = "levels"
+id = "q1-1"
+group = "Q1"
+title = "REPLACE — Q1.1"
+points = __HALF__
+mode = "deductions"
 evidence = "page"
 prompt = """
 REPLACE with what the student was asked to do.
 """
 
-[[items.levels]]
-points = __TOTAL__
-descriptor = "REPLACE — what earns full credit."
+[[items.deductions]]
+id = "missing"
+points = __HALF__
+descriptor = "REPLACE — missing or incorrect."
 
-[[items.levels]]
+[[items.deductions]]
+id = "correct"
 points = 0
-descriptor = "REPLACE — what earns nothing."
+descriptor = "Correct"
+
+[[items]]
+id = "q1-2"
+group = "Q1"
+title = "REPLACE — Q1.2"
+points = __HALF__
+mode = "deductions"
+evidence = "page"
+
+[[items.deductions]]
+id = "missing"
+points = __HALF__
+descriptor = "REPLACE — missing or incorrect."
+
+[[items.deductions]]
+id = "correct"
+points = 0
+descriptor = "Correct"

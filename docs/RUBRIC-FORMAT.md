@@ -230,6 +230,59 @@ Without `group`, the rendering stays the flat list it has always been, so a one-
 needs no change. The ledger keys on `id`, never on the group: adding, renaming or reordering groups
 does not touch a single score.
 
+## A whole exam
+
+What `eyeliner init` writes is one group with two sub-questions, each a two-band table, adding up to
+the total you passed:
+
+```toml
+[rubric]
+id = "replace-me"
+title = "REPLACE — this assignment's rubric"
+total_points = 40
+
+[[items]]
+id = "q1-1"
+group = "Q1"
+title = "REPLACE — Q1.1"
+points = 20
+mode = "deductions"
+evidence = "page"
+
+[[items.deductions]]
+id = "missing"
+points = 20
+descriptor = "REPLACE — missing or incorrect."
+
+[[items.deductions]]
+id = "correct"
+points = 0
+descriptor = "Correct"
+
+# q1-2 is the same shape, 20 points.
+```
+
+Copy the pair for every further sub-question, rename the ids, and move the points so the items still
+add up. `init --template single` writes one whole-item `levels` scaffold instead, for an assignment
+that has only one gradable thing in it.
+
+## Adding an item
+
+`rubric add-item` appends a block and refuses to write unless the whole file still validates:
+
+```
+eyeliner rubric add-item --from block.toml             # the total must still match
+eyeliner rubric add-item --from block.toml --total 44  # accept the new total in the same command
+```
+
+`block.toml` holds what you would otherwise have pasted: one or more `[[items]]` tables with their
+`[[items.levels]]`, `[[items.checkpoints]]` or `[[items.deductions]]` rows. `--from -` reads standard
+input, so an agent can pipe the block it just wrote.
+
+Nothing is written when the result does not add up; the refusal names the two numbers, and `--total`
+is how a new total is accepted on purpose. The file stays hand-editable — the command adds the
+check-before-write that `grade record` gives the ledger, not a second format.
+
 ## Evidence
 
 `evidence` decides what a scored record must carry:

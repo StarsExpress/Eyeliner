@@ -15,18 +15,18 @@ grading-folder/
 ## 1. Install, once
 
 ```
-python3 -m pip install "git+https://github.com/StarsExpress/Eyeliner@v0.1.0"
-eyeliner --version        # prints 0.1.0
+python3 -m pip install "git+https://github.com/StarsExpress/Eyeliner@v0.2.0"
+eyeliner --version        # prints 0.2.0
 ```
 
-If pip says it cannot find `v0.1.0`, the tag has not been published yet — ask the maintainer, or install
+If pip says it cannot find `v0.2.0`, the tag has not been published yet — ask the maintainer, or install
 a checkout with `pip install -e .` while that is sorted out.
 
 If `pip` refuses with `externally-managed-environment`, use a virtualenv:
 
 ```
 python3 -m venv .venv && source .venv/bin/activate
-pip install "git+https://github.com/StarsExpress/Eyeliner@v0.1.0"
+pip install "git+https://github.com/StarsExpress/Eyeliner@v0.2.0"
 ```
 
 ## 2. Check the folder before anyone grades
@@ -50,7 +50,8 @@ eyeliner submissions check
 First time in a brand-new folder only:
 
 ```
-eyeliner init --total 40     # 40 = this assignment's written total; then edit .eyeliner/rubric.toml
+eyeliner init --total 40     # 40 = the written total; writes one Q1 group (q1-1, q1-2) to copy
+eyeliner init --template single --total 40   # or one item worth the whole total
 ```
 
 ## 3. Let the agent map and grade

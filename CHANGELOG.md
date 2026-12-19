@@ -3,6 +3,23 @@
 Every release is a git tag, and every grading folder pins one. Read the entry for the version you are
 upgrading to before you re-run anything on a folder that already has grades in it.
 
+## 0.2.0
+
+### Added
+
+- **A scaffold shaped like an exam.** `init` writes one `Q1` group with `q1-1` and `q1-2`, each a
+  two-band `deductions` table, adding up to the total you pass. `--template single` keeps the one-item
+  `levels` form.
+- **`rubric add-item --from block.toml`**, which appends one item block and writes only when the whole
+  file still validates; `--total N` accepts a new total in the same command. A person and an agent
+  add an item the same way.
+
+### Changed
+
+- `init` writes the exam-shaped rubric by default; the one-item scaffold is now `--template single`.
+- The scaffold's `assignment.engine` requirement is `>=0.2.0`, so a policy written today names the
+  release that wrote it.
+
 ## 0.1.0
 
 First release.
@@ -36,7 +53,6 @@ First release.
 - **`eyeliner init`**, which scaffolds `.eyeliner/eyeliner.toml`, `.eyeliner/rubric.toml`, an empty
   `mapping.csv` and the root `AGENTS.md` pointer. The rubric scaffold is refused by `rubric check`
   until a total is set.
-
 ### Notes
 
 - Exit codes: `0` clean; `1` the check ran and found a problem; `2` the command could not start

@@ -1,0 +1,70 @@
+# <assignment>/.eyeliner/rubric.toml — this assignment's rubric, as data every grader reads.
+#
+# The total is NOT fixed. Every written assignment decides its own `rubric.total_points`, and the
+# engine takes that number from this file; nothing in the engine assumes one. A 10-point short
+# response and a 40-point essay are the same code path.
+#
+# This file is a scaffold, not a rubric. `eyeliner init --total N` writes N into `total_points` and
+# into the single item below; without --total, `rubric check` refuses it on purpose, because a
+# scaffold that could be graded by accident is worse than no scaffold.
+#
+# Five item modes exist so a score is never invented:
+#   levels      the item allows exactly the scores listed in [[items.levels]]
+#   checkpoints the item is the sum of the parts listed in [[items.checkpoints]]
+#   binary      full credit or zero
+#   range       any score from 0 to `points` in steps of `step`
+#   deductions  a table of severity bands, e.g. -15 / -12 / -8 / -4 / -0
+#
+# `evidence` says what a scored record must carry: page (default) | quote | none.
+#
+# A deductions item is written the way a manual rubric screen reads:
+#
+#   [[items]]
+#   id = "structure"
+#   group = "Essay"                   # optional: `rubric show` prints one section per group
+#   title = "Structure and organization"
+#   points = 10
+#   mode = "deductions"
+#   evidence = "page"
+#
+#   [[items.deductions]]
+#   id = "missing"
+#   points = 10
+#   descriptor = "Missing or incorrect: the argument has no discernible organization."
+#
+#   [[items.deductions]]
+#   id = "correct"
+#   points = 0
+#   descriptor = "Correct"
+#
+# and the ledger records both the score and the band (`--deduction missing`).
+#
+# Run `eyeliner rubric check` after every edit. It refuses a file whose items do not add up to
+# `total_points`, a levels item with no full-credit level, and a checkpoints item not covered exactly.
+
+[rubric]
+id = "replace-me"
+title = "REPLACE — this assignment's rubric"
+version = "1"
+total_points = __TOTAL__
+instructions = """
+REPLACE with one or two sentences a grader reads before the first student.
+"""
+
+[[items]]
+id = "replace-me"
+title = "REPLACE — an item worth the whole rubric"
+points = __TOTAL__
+mode = "levels"
+evidence = "page"
+prompt = """
+REPLACE with what the student was asked to do.
+"""
+
+[[items.levels]]
+points = __TOTAL__
+descriptor = "REPLACE — what earns full credit."
+
+[[items.levels]]
+points = 0
+descriptor = "REPLACE — what earns nothing."

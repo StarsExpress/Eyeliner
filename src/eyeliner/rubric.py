@@ -614,6 +614,17 @@ def load_rubric(path: Path) -> Rubric:
     return parse_rubric(data, path)
 
 
+def parse_rubric_text(text: str, source: Path) -> Rubric:
+    """Validate rubric TOML that has not been written to disk; every failure names `source`."""
+    try:
+        data = tomllib.loads(text)
+
+    except tomllib.TOMLDecodeError as error:
+        raise RubricError(f"{source}: cannot read as TOML: {error}") from error
+
+    return parse_rubric(data, source)
+
+
 def rubric_from_policy(policy: Policy) -> Rubric:
     """The rubric the policy names, loaded from the assignment folder."""
     path = policy.resolve(policy.section("rubric")["path"])

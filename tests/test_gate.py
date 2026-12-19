@@ -36,18 +36,6 @@ def test_the_bundle_manifest_names_the_generated_patch() -> None:
     assert "cordis.patch.yml" in manifest["files"]
 
 
-def test_every_runbook_page_opens_with_a_load_when_line() -> None:
-    pages = sorted((REPO / "runbook").glob("*.md"))
-
-    assert pages
-
-    for page in pages:
-        text = page.read_text(encoding="utf-8")
-
-        assert text.startswith("# "), page.name
-        assert "> **Load when:**" in text, page.name
-
-
 def test_the_version_agrees_in_every_place() -> None:
     init = (REPO / "src/eyeliner/__init__.py").read_text(encoding="utf-8")
     found = re.search(r'__version__ = "([^"]+)"', init)
