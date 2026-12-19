@@ -1,0 +1,29 @@
+# Python.
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Never committed: student names and scores, raw submissions, the mapping that joins
+# them. The grading folder is often the same folder this plugin is dropped into, so these paths are
+# ignored here even when the folder is a checkout.
+grades.csv
+grades.filled.csv
+*.bak
+mapping.csv
+submissions/
+grades/
+.env
+*.pdf
+
+# Editor noise.
+.DS_Store
+.idea/
+.vscode/

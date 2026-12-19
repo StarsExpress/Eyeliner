@@ -1,0 +1,166 @@
+# The grading protocol
+
+This is the contract between the engine and whatever grades — an agent, a TA, or two of them. The
+operational copy an agent loads as a skill is `plugin/skills/eyeliner-grading/SKILL.md`; this page is
+the reasoning behind it.
+
+## The shape of the work
+
+Grading happens in three passes, and the passes never mix:
+
+1. **Map.** Decide which students are on each PDF and record it. The engine will not let a score be
+   written against a PDF whose students are unknown.
+2. **Grade one PDF at a time.** Read the scan, find the evidence for one item, choose a score the
+   rubric allows, append it. Never hold two hand-ins in view at once.
+3. **Export.** Validate the ledger, resolve `needs_human`, fill exactly one column of the gradebook.
+
+The unit of work is the **hand-in**, not the person. A group report is one PDF; it is graded once, and
+every student mapped to it receives that score.
+
+## Before any student
+
+```
+eyeliner rubric check        # exit 0 required
+eyeliner gradebook columns   # does the assignment's column exist? what is it worth?
+eyeliner submissions check   # every PDF mapped? every login real? who did not submit?
+eyeliner rubric show         # read this once, into context
+```
+
+If `rubric check` fails, stop and report. If `submissions check` lists unmapped PDFs, map them before
+grading anything — an unmapped PDF cannot receive a score at all.
+
+A student who submitted nothing is not an error. The engine reports them and leaves their cell blank;
+whether that is a zero is a grading decision.
+
+## Mapping a PDF to its students
+
+The file name is an opaque submission id (`1001.pdf`). The students are on the first page.
+
+1. Read the cover page and write down every name exactly as printed.
+2. Resolve each name against the gradebook:
+
+   ```
+   eyeliner gradebook find "Alice Zhang"
+   ```
+
+   The matcher accepts `Last, First`, `First Last`, and a unique fragment. If two students match, it
+   refuses and lists both — never guess; ask a human, or find a distinguishing field (section, login
+   printout, the email on the cover page).
+3. Record the mapping:
+
+   ```
+   eyeliner submissions map 1001 --student alice --student bob
+   ```
+
+4. Two things to check before moving on:
+   - **Nobody is missing.** A group of three where the cover page names three; a partner who dropped
+     the class is a human question, not a guess.
+   - **Nobody is doubled.** `submissions check` refuses a login that appears on two PDFs. If a student
+     submitted twice, a human decides which hand-in counts, then one of the mappings is corrected.
+
+The mapping can be edited by hand (`mapping.csv`) — it is a plain two-column CSV. Re-running
+`map` for a PDF replaces that PDF's rows and nothing else.
+
+## Grading one item
+
+For each PDF, for each item:
+
+1. **Read the page, not the name.** The hand-in is `1001`. If the scan carries names, ignore them
+   except when the rubric is about attribution.
+2. **Find the evidence first.** Locate the plot, the paragraph, the quote the item is about. If you
+   cannot find it, that is information: either they did not do the part, or the scan is unreadable.
+   The two are different answers and must not both become 0.
+3. **Choose from the allowed set.** `eyeliner rubric show` lists the scores each item allows. Pick
+   one. Do not average two levels, do not prorate, do not award "8 of 20".
+4. **Write the record.**
+
+```
+eyeliner grade record \
+  --submission 1001 \
+  --item evidence \
+  --points 9 \
+  --evidence "p.3, 'the two sources disagree about the date'" \
+  --rationale "Two sources quoted and tied to the claim; the third is listed but not interpreted."
+```
+
+A `deductions` item reads like the Gradescope screen it came from:
+
+```
+eyeliner grade record --submission 1001 --item structure --points 2 \
+  --deduction insufficient --evidence "p.2" \
+  --rationale "The paragraphs are in no order, and nothing links the two claims."
+```
+
+The command validates against the rubric and the mapping before writing. If it prints a refusal, fix
+the argument; do not try to find another way to write the file.
+
+## `needs_human` is an answer
+
+Use it when:
+
+- the scan is illegible at the place the item is about (page 3 is a grey rectangle);
+- the work is legible but the rubric does not cover what is there;
+- the rubric is ambiguous for this hand-in.
+
+```
+eyeliner grade record --submission 1001 --item evidence --status needs_human \
+  --rationale "Page 3 is blank in the scan; the evidence may continue on the cut-off p.4."
+```
+
+A `needs_human` is not a zero and never becomes one on its own. It counts in `grade summary`, blocks
+`report csv`, and is the list a TA works down.
+
+`excluded` is the other non-score: the item does not apply (an approved extension, a part the
+assignment waived). It also needs a rationale, and it does not block the export.
+
+## What a record is
+
+```json
+{"submission": "1001", "item": "evidence", "points": 9, "status": "scored",
+ "evidence": "p.3, 'the two sources disagree about the date'",
+ "rationale": "Two sources quoted and tied to the claim; the third is listed but not interpreted.",
+ "deduction": "", "grader": "eyeliner/agent", "at": "2026-12-08T09:50:00-05:00"}
+```
+
+- `submission` — the PDF's name without `.pdf`, never a student.
+- `item` — the rubric item id.
+- `points` — one of the values the item allows.
+- `status` — `scored`, `needs_human` or `excluded`.
+- `evidence` — the page or quote the score stands on; required by the item.
+- `rationale` — one sentence a TA could defend to the student.
+- `deduction` — the severity band applied, for a `deductions` item; checked against the score.
+
+The ledger is append-only JSON Lines. Never rewrite a line by hand; a wrong score is corrected
+deliberately and visibly, not by editing history.
+
+## After all submissions
+
+```
+eyeliner grade check        # 0 = every item scored, every score supported
+eyeliner grade summary      # totals and open items per submission
+eyeliner report csv --column "Essay 1 Written"   # grades.filled.csv
+```
+
+`grade check` is the gate. It fails on an unsupported score, a missing evidence, a duplicate, an
+unknown submission, a submission missing an item, and a `needs_human` without a reason. Read every
+line it prints; each one is a grading decision that was never made.
+
+Then read the filled copy before importing it. `report csv` refuses to write while anything is
+unfinished, but it will happily write a wrong-but-complete score; the CSV is where a human looks last.
+
+## Grading two ways
+
+There is no built-in second grader. The convention that works today is two ledgers
+(`grades/scores.jsonl` and `grades/scores.b.jsonl`), each written by a different grader, then a human
+diffing the two summaries. A score that differs by more than one level is worth a look; an item where
+one grader says `needs_human` and the other says `20` is worth a longer one.
+
+## Things that are never allowed
+
+- Grading by handwriting, name or file order instead of by the rubric.
+- Writing a score the item does not allow, then fixing it later.
+- Writing a zero because the scan was unreadable.
+- Copying a score from another submission because the work "looks similar".
+- Editing `scores.jsonl` in place.
+- Guessing a mapping when two students match a name.
+- Filling the gradebook before `grade check` is clean.

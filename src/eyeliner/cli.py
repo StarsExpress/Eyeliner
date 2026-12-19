@@ -1,0 +1,817 @@
+"""The `eyeliner` command.
+
+    eyeliner init [--root DIR] [--force] [--total POINTS]
+    eyeliner policy show [--root DIR]
+    eyeliner rubric check [--root DIR] [--file PATH]
+    eyeliner rubric list|show [--root DIR] [--file PATH] [--item ID]
+    eyeliner gradebook columns [--root DIR]
+    eyeliner gradebook find NAME [--root DIR]
+    eyeliner submissions list [--root DIR]
+    eyeliner submissions map SUBMISSION --student LOGIN [--student LOGIN ...] [--root DIR]
+    eyeliner submissions check [--root DIR]
+    eyeliner grade record --submission ID --item ID --points N [--status ...] [--evidence TEXT]
+    eyeliner grade check [--root DIR] [--ledger PATH]
+    eyeliner grade summary [--root DIR]
+    eyeliner report csv --column TEXT [--out PATH] [--in-place] [--root DIR]
+    eyeliner report docs [--root DIR]
+    eyeliner canvas send [--root DIR] [--column TEXT] [--only LOGIN] [--execute]
+
+The workflow is: scan submissions, decide which students are on each PDF (`submissions map`), grade
+one PDF at a time (`grade record`), then fill exactly one column of the downloaded gradebook.
+
+`rubric show` prints the rubric as Markdown: that is what a grading agent reads before it grades.
+
+Exit codes: 0 clean, 1 the check ran and found a problem (an invalid rubric, an unmapped PDF, an
+unsupported score), 2 the command could not start because the input is wrong (no policy, a gradebook
+that is not a Canvas export, a missing submissions folder). Neither 1 nor 2 ever means "clean".
+"""
+
+from __future__ import annotations
+
+import argparse
+import shutil
+import sys
+from dataclasses import dataclass
+from datetime import datetime
+from importlib.resources import files
+from pathlib import Path
+
+from eyeliner import __version__
+from eyeliner.gradebook import (
+    Gradebook,
+    GradebookError,
+    load_gradebook,
+)
+from eyeliner.policy import Policy, PolicyError, load_policy
+from eyeliner.report import fill_gradebook
+from eyeliner.reports import build_reports, write_reports
+from eyeliner.rubric import (
+    Rubric,
+    RubricError,
+    fmt,
+    load_rubric,
+    rubric_from_policy,
+    to_markdown,
+)
+from eyeliner.scoring import (
+    Record,
+    ScoringError,
+    append_ledger,
+    read_ledger,
+    summary_line,
+    totals,
+    validate,
+)
+from eyeliner.submissions import (
+    Submission,
+    SubmissionsError,
+    build_submissions,
+    map_submission,
+    mapping_path,
+    problems,
+    read_mapping,
+    scan,
+    write_mapping,
+)
+
+PREFIX = "[eyeliner]"
+
+# Written at the folder root only when there is no AGENTS.md yet: agents look there first, and the
+# protocol itself lives next to the policy, so one release updates one file.
+POINTER = """# AGENTS.md
+
+This folder is graded with `eyeliner`. Read [.eyeliner/AGENTS.md](.eyeliner/AGENTS.md) first: it is the
+protocol — what to run, in what order, and what is never allowed.
+
+If that file is missing, run `eyeliner init` in this folder.
+"""
+
+
+@dataclass(frozen=True)
+class World:
+    policy: Policy
+    rubric: Rubric
+    gradebook: Gradebook
+    mapping: dict[str, list[str]]
+    submissions: list[Submission]
+
+
+def _fail(message: str, code: int = 2) -> int:
+    print(f"{PREFIX} {message}", file=sys.stderr)
+
+    return code
+
+
+def _context(root: Path) -> tuple[Policy, Rubric] | None:
+    try:
+        policy = load_policy(root)
+
+    except PolicyError as error:
+        _fail(f"policy problem: {error}")
+
+        return None
+
+    try:
+        rubric = rubric_from_policy(policy)
+
+    except RubricError as error:
+        _fail(f"rubric problem: {error}")
+
+        return None
+
+    declared = policy.section("assignment")["total_points"]
+
+    if declared and abs(declared - rubric.total_points) > 1e-9:
+        _fail(
+            f"assignment.total_points is {fmt(declared)}, but {rubric.source} adds up to "
+            f"{fmt(rubric.total_points)}; one of the two is wrong"
+        )
+
+        return None
+
+    return policy, rubric
+
+
+def _world(root: Path) -> World | None:
+    context = _context(root)
+
+    if context is None:
+        return None
+
+    policy, rubric = context
+
+    try:
+        gradebook = load_gradebook(policy.resolve(policy.section("gradebook")["path"]))
+        mapping = read_mapping(mapping_path(policy))
+
+    except (GradebookError, SubmissionsError) as error:
+        _fail(str(error))
+
+        return None
+
+    try:
+        submissions = build_submissions(policy, gradebook, mapping)
+
+    except SubmissionsError as error:
+        _fail(str(error))
+
+        return None
+
+    return World(policy, rubric, gradebook, mapping, submissions)
+
+
+def run_init(root: Path, force: bool, total: float) -> int:
+    target = root.resolve() / ".eyeliner"
+    target.mkdir(parents=True, exist_ok=True)
+    written, kept = [], []
+
+    for name in ("eyeliner.toml", "rubric.toml", "AGENTS.md"):
+        destination = target / name
+        source = files("eyeliner") / "templates" / name
+
+        if destination.exists() and not force:
+            kept.append(destination)
+
+            continue
+
+        text = source.read_text(encoding="utf-8")
+
+        if name == "rubric.toml":
+            # The total belongs to the assignment, so it is substituted here rather than baked into
+            # the template. Without --total the scaffold stays at 0 and `rubric check` refuses it.
+            text = text.replace("__TOTAL__", fmt(max(total, 0)))
+
+        destination.write_text(text, encoding="utf-8")
+        written.append(destination)
+
+    mapping = root.resolve() / "mapping.csv"
+
+    if not mapping.exists():
+        write_mapping(mapping, {})
+        written.append(mapping)
+
+    pointer = root.resolve() / "AGENTS.md"
+
+    if not pointer.exists():
+        pointer.write_text(POINTER, encoding="utf-8")
+        written.append(pointer)
+
+    for path in written:
+        print(f"{PREFIX} wrote {path}")
+
+    for path in kept:
+        print(f"{PREFIX} kept existing {path} (use --force to overwrite)")
+
+    if total > 0:
+        print(
+            f"{PREFIX} rubric scaffold is worth {fmt(total)} points: replace its items with the "
+            "real rubric, then run `eyeliner rubric check`"
+        )
+
+    else:
+        print(
+            f"{PREFIX} no --total given: .eyeliner/rubric.toml is a scaffold, and `rubric check` will "
+            "refuse it until rubric.total_points is set (every assignment has its own total)"
+        )
+
+    return 0
+
+
+def run_policy_show(root: Path) -> int:
+    try:
+        policy = load_policy(root)
+
+    except PolicyError as error:
+        return _fail(f"policy problem: {error}")
+
+    print(f"# {policy.files[0]}")
+    print(f"# root: {policy.root}")
+
+    for name, section in policy.data.items():
+        print(f"\n[{name}]")
+
+        for key, value in section.items():
+            if isinstance(value, str):
+                print(f"{key} = {value!r}")
+
+            elif isinstance(value, bool):
+                print(f"{key} = {str(value).lower()}")
+
+            elif isinstance(value, list):
+                print(f"{key} = {value!r}")
+
+            else:
+                print(f"{key} = {value}")
+
+    return 0
+
+
+def run_rubric_check(root: Path, file: Path | None) -> int:
+    if file is not None:
+        try:
+            rubric = load_rubric(file)
+
+        except RubricError as error:
+            return _fail(f"rubric problem: {error}", 1)
+
+    else:
+        try:
+            policy = load_policy(root)
+
+        except PolicyError as error:
+            return _fail(f"policy problem: {error}")
+
+        try:
+            rubric = rubric_from_policy(policy)
+
+        except RubricError as error:
+            return _fail(f"rubric problem: {error}", 1)
+
+    print(
+        f"{PREFIX} OK - {rubric.id}: {len(rubric.items)} item(s), "
+        f"{fmt(rubric.total_points)} points"
+    )
+
+    return 0
+
+
+def run_rubric_list(rubric: Rubric) -> int:
+    grouped = any(item.group for item in rubric.items)
+
+    for item in rubric.items:
+        prefix = f"{item.group:<10}" if grouped else ""
+        print(f"{prefix}{item.id:<24} {fmt(item.points):>6} pts  {item.mode:<12} {item.title}")
+
+    return 0
+
+
+def run_rubric_show(rubric: Rubric, item: str | None) -> int:
+    try:
+        print(to_markdown(rubric, item), end="")
+
+    except RubricError as error:
+        return _fail(str(error), 1)
+
+    return 0
+
+
+def run_gradebook_columns(world: World) -> int:
+    for column in world.gradebook.columns():
+        print(f"{column.index:>2}  {column.name:<48} {column.points:>8}")
+
+    return 0
+
+
+def run_gradebook_find(world: World, name: str) -> int:
+    matches = world.gradebook.find(name)
+
+    if not matches:
+        return _fail(f"no student's name matches '{name}'", 1)
+
+    for student in matches:
+        print(f"{student.login:<20} {student.name:<32} {student.section}")
+
+    if len(matches) > 1:
+        print(
+            f"{PREFIX} {len(matches)} students match; pass the SIS Login ID to disambiguate",
+            file=sys.stderr,
+        )
+
+        return 1
+
+    return 0
+
+
+def run_submissions_list(world: World) -> int:
+    for path in scan(world.policy):
+        logins = world.mapping.get(path.stem, [])
+
+        if logins:
+            print(f"{path.stem:<14} {', '.join(logins)}")
+
+        else:
+            print(f"{path.stem:<14} (not mapped)")
+
+    return 0
+
+
+def run_submissions_map(world: World, submission: str, logins: list[str]) -> int:
+    if submission not in {path.stem for path in scan(world.policy)}:
+        return _fail(f"{submission} is not a PDF in the submissions folder")
+
+    try:
+        updated = map_submission(world.policy, submission, logins, world.gradebook)
+
+    except SubmissionsError as error:
+        return _fail(str(error), 1)
+
+    print(f"{PREFIX} {submission}: {', '.join(updated[submission])}")
+
+    return 0
+
+
+def run_submissions_check(world: World) -> int:
+    found, unsubmitted = problems(world.policy, world.gradebook, world.mapping)
+
+    for student in unsubmitted[:10]:
+        print(f"{PREFIX} no submission from {student.login} ({student.name})")
+
+    if len(unsubmitted) > 10:
+        print(f"{PREFIX} ... and {len(unsubmitted) - 10} more without a submission")
+
+    if found:
+        print(f"{PREFIX} FAIL - {len(found)} problem(s):", file=sys.stderr)
+
+        for problem in found:
+            print(f"  {problem}", file=sys.stderr)
+
+        return 1
+
+    print(
+        f"{PREFIX} OK - {len(world.submissions)} submission(s) cover "
+        f"{sum(len(item.students) for item in world.submissions)} student(s); "
+        f"{len(unsubmitted)} did not submit"
+    )
+
+    return 0
+
+
+def _mapping_problems(world: World) -> list[str]:
+    found, _ = problems(world.policy, world.gradebook, world.mapping)
+
+    return found
+
+
+def run_grade_record(world: World, arguments) -> int:
+    """Append ONE record, but only after the checks `grade check` would apply to it.
+
+    This is the command an agent runs per rubric item, so a bad score is refused at the moment it is
+    made instead of surfacing at the end of the assignment.
+    """
+    ledger_path = world.policy.resolve(world.policy.section("grading")["ledger"])
+
+    try:
+        existing = read_ledger(ledger_path)
+
+    except ScoringError as error:
+        return _fail(str(error))
+
+    if any(
+        record.submission == arguments.submission and record.item == arguments.item
+        for record in existing
+    ):
+        return _fail(
+            f"{arguments.submission} / {arguments.item}: already has a record; "
+            "use `grade check` to see it, and edit the ledger deliberately rather than appending",
+            1,
+        )
+
+    record = Record(
+        submission=arguments.submission,
+        item=arguments.item,
+        points=arguments.points,
+        status=arguments.status,
+        evidence=arguments.evidence or "",
+        rationale=arguments.rationale or "",
+        deduction=arguments.deduction or "",
+        grader=arguments.grader,
+        at=datetime.now().astimezone().isoformat(timespec="seconds"),
+    )
+    grading = world.policy.section("grading")
+    found = validate(
+        [record],
+        world.rubric,
+        world.submissions,
+        require_evidence=grading["require_evidence"],
+        require_all_items=False,
+    )
+
+    if found:
+        print(f"{PREFIX} refused, nothing was written:", file=sys.stderr)
+
+        for problem in found:
+            print(f"  {problem}", file=sys.stderr)
+
+        return 1
+
+    append_ledger(ledger_path, [record])
+    print(f"{PREFIX} recorded {record.submission} / {record.item}: {fmt(record.points)}")
+
+    return 0
+
+
+def run_grade_check(world: World, ledger_override: Path | None) -> int:
+    path = ledger_override or world.policy.resolve(world.policy.section("grading")["ledger"])
+
+    try:
+        ledger = read_ledger(path)
+
+    except ScoringError as error:
+        return _fail(str(error))
+
+    mapping_problems = _mapping_problems(world)
+
+    if mapping_problems:
+        print(f"{PREFIX} FAIL - the mapping has {len(mapping_problems)} problem(s):", file=sys.stderr)
+
+        for problem in mapping_problems:
+            print(f"  {problem}", file=sys.stderr)
+
+        return 1
+
+    grading = world.policy.section("grading")
+    found = validate(
+        ledger,
+        world.rubric,
+        world.submissions,
+        require_evidence=grading["require_evidence"],
+        require_all_items=grading["require_all_items"],
+    )
+
+    if found:
+        print(f"{PREFIX} FAIL - {len(found)} problem(s):", file=sys.stderr)
+
+        for problem in found:
+            print(f"  {problem}", file=sys.stderr)
+
+        return 1
+
+    print(f"{PREFIX} OK - {summary_line(totals(ledger, world.rubric, world.submissions), world.rubric)}")
+
+    return 0
+
+
+def run_grade_summary(world: World) -> int:
+    path = world.policy.resolve(world.policy.section("grading")["ledger"])
+
+    try:
+        ledger = read_ledger(path)
+
+    except ScoringError as error:
+        return _fail(str(error))
+
+    for row in totals(ledger, world.rubric, world.submissions):
+        state = "complete" if row.complete else "open"
+        members = ", ".join(student.login for student in row.submission.students)
+        print(
+            f"{row.submission.id:<14} {fmt(row.scored_points):>6} / {fmt(world.rubric.total_points):<6} "
+            f"{row.items_scored}/{row.items_expected} items  {state:<8} {members}"
+        )
+
+    print(f"{PREFIX} {summary_line(totals(ledger, world.rubric, world.submissions), world.rubric)}")
+
+    return 0
+
+
+def run_report_csv(world: World, column_name: str | None, out: Path | None, in_place: bool) -> int:
+    path = world.policy.resolve(world.policy.section("grading")["ledger"])
+
+    try:
+        ledger = read_ledger(path)
+
+    except ScoringError as error:
+        return _fail(str(error))
+
+    mapping_problems = _mapping_problems(world)
+
+    if mapping_problems:
+        print(f"{PREFIX} refused: the mapping has {len(mapping_problems)} problem(s):", file=sys.stderr)
+
+        for problem in mapping_problems:
+            print(f"  {problem}", file=sys.stderr)
+
+        return 1
+
+    name = column_name or world.policy.section("gradebook")["column"]
+
+    try:
+        column = world.gradebook.column(name)
+
+    except GradebookError as error:
+        return _fail(str(error))
+
+    rows = totals(ledger, world.rubric, world.submissions)
+    unfinished = [row for row in rows if not row.resolved]
+
+    if unfinished:
+        print(f"{PREFIX} refused: {len(unfinished)} submission(s) are not finished", file=sys.stderr)
+
+        for row in unfinished:
+            print(
+                f"  {row.submission.id}: {row.items_scored}/{row.items_expected} items scored"
+                + (f", {row.needs_human} needs_human" if row.needs_human else ""),
+                file=sys.stderr,
+            )
+
+        return 1
+
+    fill_gradebook(world.gradebook, name, ledger, world.rubric, world.submissions)
+
+    if in_place:
+        original = world.gradebook.path
+        shutil.copy2(original, original.with_suffix(original.suffix + ".bak"))
+        destination = original
+
+    else:
+        destination = out or world.policy.resolve(world.policy.section("report")["out"])
+
+    world.gradebook.write(destination)
+
+    _, unsubmitted = problems(world.policy, world.gradebook, world.mapping)
+    scored = sum(len(row.submission.students) for row in rows)
+    print(f"{PREFIX} wrote {destination}")
+    print(f"{PREFIX} column '{column.name}': {scored} student(s) scored, {len(unsubmitted)} blank")
+
+    if not in_place:
+        print(f"{PREFIX} the downloaded gradebook was not touched; pass --in-place to overwrite it")
+
+    return 0
+
+
+def run_report_docs(world: World) -> int:
+    path = world.policy.resolve(world.policy.section("grading")["ledger"])
+
+    try:
+        ledger = read_ledger(path)
+
+    except ScoringError as error:
+        return _fail(str(error))
+
+    folder = world.policy.resolve(world.policy.section("report")["reports_dir"])
+    reports = build_reports(ledger, world.rubric, world.submissions)
+
+    for written in write_reports(folder, reports):
+        print(f"{PREFIX} wrote {written}")
+
+    print(f"{PREFIX} {len(reports)} student report(s) in {folder}")
+
+    return 0
+
+
+def run_canvas_send(world: World, arguments) -> int:
+    from eyeliner.canvas import send_reports
+
+    path = world.policy.resolve(world.policy.section("grading")["ledger"])
+
+    try:
+        ledger = read_ledger(path)
+
+    except ScoringError as error:
+        return _fail(str(error))
+
+    mapping_problems = _mapping_problems(world)
+
+    if mapping_problems:
+        print(f"{PREFIX} refused: the mapping has {len(mapping_problems)} problem(s):", file=sys.stderr)
+
+        for problem in mapping_problems:
+            print(f"  {problem}", file=sys.stderr)
+
+        return 1
+
+    canvas = world.policy.section("canvas")
+    column = arguments.column or world.policy.section("gradebook")["column"]
+
+    return send_reports(
+        rubric=world.rubric,
+        gradebook=world.gradebook,
+        submissions=world.submissions,
+        ledger=ledger,
+        column_name=column,
+        reports_dir=world.policy.resolve(world.policy.section("report")["reports_dir"]),
+        course_id=arguments.course_id if arguments.course_id is not None else canvas["course_id"],
+        state_file=world.policy.resolve(canvas["state"]),
+        base_url=canvas["base_url"],
+        message=canvas["message"] if arguments.message is None else arguments.message,
+        delay_seconds=canvas["delay_seconds"],
+        only=arguments.only,
+        execute=arguments.execute,
+    )
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="eyeliner",
+        description="Rubric-driven, evidence-backed grading of scanned written assignments.",
+    )
+    parser.add_argument("--version", action="version", version=f"eyeliner {__version__}")
+
+    root = {"type": Path, "default": Path.cwd(), "help": "grading folder"}
+    commands = parser.add_subparsers(dest="command", required=True)
+
+    init = commands.add_parser("init", help="write .eyeliner/eyeliner.toml, .eyeliner/rubric.toml, mapping.csv")
+    init.add_argument("--root", **root)
+    init.add_argument("--force", action="store_true", help="overwrite existing files")
+    init.add_argument(
+        "--total",
+        type=float,
+        default=0,
+        help="this assignment's written total, written into the rubric scaffold",
+    )
+
+    policy = commands.add_parser("policy", help="the merged policy this folder resolves to")
+    policy_actions = policy.add_subparsers(dest="action", required=True)
+    show = policy_actions.add_parser("show", help="print the merged policy")
+    show.add_argument("--root", **root)
+
+    rubric = commands.add_parser("rubric", help="check, list or render the rubric")
+    rubric_actions = rubric.add_subparsers(dest="action", required=True)
+    check = rubric_actions.add_parser("check", help="validate a rubric file")
+    check.add_argument("--root", **root)
+    check.add_argument("--file", type=Path, default=None, help="a rubric file to check instead")
+    listing = rubric_actions.add_parser("list", help="one line per item")
+    listing.add_argument("--root", **root)
+    listing.add_argument("--file", type=Path, default=None, help="a rubric file to list instead")
+    render = rubric_actions.add_parser("show", help="the rubric as Markdown (what an agent reads)")
+    render.add_argument("--root", **root)
+    render.add_argument("--item", default=None, help="only this item id")
+    render.add_argument("--file", type=Path, default=None, help="a rubric file to render instead")
+
+    gradebook = commands.add_parser("gradebook", help="the downloaded Canvas export")
+    gradebook_actions = gradebook.add_subparsers(dest="action", required=True)
+    columns = gradebook_actions.add_parser("columns", help="every column and its points possible")
+    columns.add_argument("--root", **root)
+    find = gradebook_actions.add_parser("find", help="resolve a name from a PDF to a SIS Login ID")
+    find.add_argument("name", help="a name as it appears on the PDF")
+    find.add_argument("--root", **root)
+
+    submissions = commands.add_parser("submissions", help="the PDFs and the students on them")
+    submissions_actions = submissions.add_subparsers(dest="action", required=True)
+    listing = submissions_actions.add_parser("list", help="every PDF and its students")
+    listing.add_argument("--root", **root)
+    mapper = submissions_actions.add_parser("map", help="record the students on one PDF")
+    mapper.add_argument("submission", help="the PDF's name without .pdf")
+    mapper.add_argument(
+        "--student",
+        dest="students",
+        action="append",
+        required=True,
+        help="a SIS Login ID; repeat for a group",
+    )
+    mapper.add_argument("--root", **root)
+    check = submissions_actions.add_parser("check", help="is every PDF mapped exactly once?")
+    check.add_argument("--root", **root)
+
+    grade = commands.add_parser("grade", help="the ledger")
+    grade_actions = grade.add_subparsers(dest="action", required=True)
+    record = grade_actions.add_parser("record", help="validate and append ONE score")
+    record.add_argument("--root", **root)
+    record.add_argument("--submission", required=True, help="the PDF's name without .pdf")
+    record.add_argument("--item", required=True, help="the rubric item id")
+    record.add_argument("--points", type=float, required=True)
+    record.add_argument("--status", default="scored", choices=["scored", "needs_human", "excluded"])
+    record.add_argument("--evidence", default="", help="page number or quote")
+    record.add_argument("--rationale", default="", help="why this score, in one sentence")
+    record.add_argument("--deduction", default="", help="the severity band applied, if any")
+    record.add_argument("--grader", default="eyeliner/agent", help="who scored it")
+    check = grade_actions.add_parser("check", help="validate the ledger against the rubric")
+    check.add_argument("--root", **root)
+    check.add_argument("--ledger", type=Path, default=None, help="a ledger file to check")
+    summary = grade_actions.add_parser("summary", help="one line per submission")
+    summary.add_argument("--root", **root)
+
+    report = commands.add_parser("report", help="fill the gradebook and write grading reports")
+    report_actions = report.add_subparsers(dest="action", required=True)
+    csv = report_actions.add_parser("csv", help="write one column of the gradebook")
+    csv.add_argument("--root", **root)
+    csv.add_argument("--column", default=None, help="the assignment's column in grades.csv")
+    csv.add_argument("--out", type=Path, default=None, help="where to write the filled copy")
+    csv.add_argument("--in-place", action="store_true", help="overwrite grades.csv (keeps a .bak)")
+    docs = report_actions.add_parser(
+        "docs", help="one grading report per student, under grades/reports/"
+    )
+    docs.add_argument("--root", **root)
+
+    canvas = commands.add_parser(
+        "canvas", help="attach each student's grading report to their Canvas submission"
+    )
+    canvas_actions = canvas.add_subparsers(dest="action", required=True)
+    send = canvas_actions.add_parser("send", help="post the reports (dry run by default)")
+    send.add_argument("--root", **root)
+    send.add_argument("--column", default=None, help="the assignment's gradebook column")
+    send.add_argument("--only", default=None, help="send to this login only")
+    send.add_argument("--course-id", type=int, default=None)
+    send.add_argument("--message", default=None, help="comment text; may use {total} {max} {sid}")
+    send.add_argument(
+        "--execute", action="store_true", help="really send; without it nothing leaves this computer"
+    )
+
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    arguments = build_parser().parse_args(argv)
+
+    if arguments.command == "init":
+        return run_init(arguments.root, arguments.force, arguments.total)
+
+    if arguments.command == "policy":
+        return run_policy_show(arguments.root)
+
+    if arguments.command == "rubric":
+        if arguments.action == "check":
+            return run_rubric_check(arguments.root, arguments.file)
+
+        if arguments.file is not None:
+            try:
+                rubric = load_rubric(arguments.file)
+
+            except RubricError as error:
+                return _fail(f"rubric problem: {error}", 1)
+
+        else:
+            context = _context(arguments.root)
+
+            if context is None:
+                return 2
+
+            _, rubric = context
+
+        if arguments.action == "list":
+            return run_rubric_list(rubric)
+
+        return run_rubric_show(rubric, arguments.item)
+
+    world = _world(arguments.root)
+
+    if world is None:
+        return 2
+
+    if arguments.command == "gradebook":
+        if arguments.action == "columns":
+            return run_gradebook_columns(world)
+
+        return run_gradebook_find(world, arguments.name)
+
+    if arguments.command == "submissions":
+        if arguments.action == "list":
+            return run_submissions_list(world)
+
+        if arguments.action == "map":
+            return run_submissions_map(world, arguments.submission, arguments.students)
+
+        return run_submissions_check(world)
+
+    if arguments.command == "grade":
+        if arguments.action == "record":
+            return run_grade_record(world, arguments)
+
+        if arguments.action == "check":
+            return run_grade_check(world, arguments.ledger)
+
+        return run_grade_summary(world)
+
+    if arguments.command == "report":
+        if arguments.action == "csv":
+            return run_report_csv(world, arguments.column, arguments.out, arguments.in_place)
+
+        return run_report_docs(world)
+
+    if arguments.command == "canvas":
+        return run_canvas_send(world, arguments)
+
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,15 @@
+{
+  "name": "eyeliner",
+  "version": "0.1.0",
+  "description": "Rubric-driven grading of scanned or handwritten assignments: read the rubric, grade one student at a time against an enumerated score set, cite evidence, and append to a ledger that refuses unsupported scores.",
+  "author": {
+    "name": "StarsExpress",
+    "url": "https://github.com/StarsExpress"
+  },
+  "homepage": "https://github.com/StarsExpress/Eyeliner",
+  "repository": "https://github.com/StarsExpress/Eyeliner",
+  "license": "MIT",
+  "keywords": ["grading", "rubric", "handwritten", "pdf", "canvas"],
+  "commands": "./commands",
+  "skills": "./skills"
+}

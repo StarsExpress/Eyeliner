@@ -1,0 +1,46 @@
+# Changelog
+
+Every release is a git tag, and every grading folder pins one. Read the entry for the version you are
+upgrading to before you re-run anything on a folder that already has grades in it.
+
+## 0.1.0
+
+First release.
+
+### Added
+
+- **A rubric as data.** Five item modes — `levels`, `checkpoints`, `deductions` (severity bands),
+  `binary` and `range` — validated before any student is read: the items must add up to
+  `rubric.total_points`, a `levels` item needs a full-credit level, and a `checkpoints` item's parts
+  must cover it exactly.
+- **`eyeliner rubric show`**, which renders the rubric as Markdown — the only thing a grading agent is
+  allowed to take a score from.
+- **The submission mapping.** `mapping.csv` (`submission,login`) joins each PDF to the students named
+  on its cover page. One hand-in may carry several students, and every one of them receives its score.
+- **An append-only ledger** (`grades/scores.jsonl`) and **`grade record`**, which checks one score
+  against the rubric, the mapping and the evidence rule before it appends a line.
+- **A Canvas gradebook writer.** `report csv` fills exactly one column of the downloaded export,
+  writes a copy by default (`--in-place` keeps a `.bak`), and refuses while a submission is unfinished
+  or a PDF is unmapped.
+- **Grading reports.** `report docs` writes one `grade_report.md` and one `grade_report.json` per
+  student, from the same ledger records the CSV was built from — so a score and its justification
+  cannot disagree.
+- **`canvas send`**, which attaches each student's report to their own Canvas submission as a comment.
+  Dry run by default; `--execute` posts, and a state file skips students already sent. It needs
+  `[canvas].base_url` to be set, and stops with exit `3` while it is empty.
+- **`AGENTS.md`**, the grading protocol written for any agent rather than for one harness. `eyeliner
+  init` writes it to `.eyeliner/AGENTS.md` and leaves a pointer at the folder root, so a folder
+  created by `init` explains itself without the Claude Code plugin.
+- **The Claude Code plugin** under `plugin/`: two skills and three slash commands that load the same
+  protocol.
+- **`eyeliner init`**, which scaffolds `.eyeliner/eyeliner.toml`, `.eyeliner/rubric.toml`, an empty
+  `mapping.csv` and the root `AGENTS.md` pointer. The rubric scaffold is refused by `rubric check`
+  until a total is set.
+
+### Notes
+
+- Exit codes: `0` clean; `1` the check ran and found a problem; `2` the command could not start
+  because the input is wrong; `3` is only `canvas send`, for "could not run".
+- The engine never reads a PDF. Page images, OCR and cover pages are the agent's job; the engine's job
+  is to refuse a score that is not evidence-backed and a mapping that is ambiguous.
+- MIT-licensed. `/eyeliner:*` are Claude Code slash commands; the CLI itself is `eyeliner`.

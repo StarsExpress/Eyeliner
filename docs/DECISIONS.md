@@ -1,0 +1,92 @@
+# Decisions
+
+Single source of truth for what was decided, what looks wrong but is intentional, and what was
+rejected. **Before "fixing" anything odd, search this file.** This is a short list, not a log. A
+decision with a reason goes into the matching section below; the mechanism goes into the document it
+points at. Add a date only when a decision replaces an earlier one. Do not record decisions in
+`CLAUDE.md`.
+
+## 1. Looks like a bug or dead code, but is intentional
+
+| Item | Why | Detail |
+|---|---|---|
+| The ledger is keyed by submission, not by student | A group hand-in is graded once, so two members can never hold two different versions of one score. Per-student adjustment inside a group is a feature nobody has asked for yet, not an oversight. | `docs/GRADEBOOK.md` |
+| `grade record` refuses a second record for the same submission and item | The ledger is append-only; a correction is a deliberate, visible edit, never a silent overwrite. A retry that would otherwise double a score stops instead. | `docs/GRADING-PROTOCOL.md` |
+| `needs_human` blocks the export and the send, and counts as open | A page that could not be read is not a zero. Blocking is the only way to guarantee nobody posts a grade that was never decided. | `docs/GRADING-PROTOCOL.md` |
+| A student on no submission keeps an empty cell, still after every check passes | Whether a non-submission is a zero is a grading decision. An engine that writes 0 on its own is deciding grading policy. | `docs/GRADEBOOK.md` |
+| `report csv` writes `grades.filled.csv`, not `grades.csv` | The downloaded export is evidence. Overwriting it is one mistake away from being unrecoverable, so it takes `--in-place`, which also keeps a `.bak`. | `docs/GRADEBOOK.md` |
+| The engine never creates a gradebook column | Canvas matches an imported CSV on the assignment id inside the header. A column created here would carry a made-up id and import nothing, silently. | `docs/GRADEBOOK.md` |
+| A rubric scaffold is refused until `--total` is given | A scaffold that validates invites being graded with. The refusal names the one thing to set. | `docs/RUBRIC-FORMAT.md` |
+| Deduction bands are written as positive numbers (`points = 12` for a `-12.0 Points` row) | The file stores the deduction, not the residual; the minus sign is the screen's presentation. Storing `-12` would make the score arithmetic depend on the sign of a config value. | `docs/RUBRIC-FORMAT.md` |
+| Evidence is mandatory even when a score looks obvious | "Obvious" is the judgement a later reviewer cannot check. A page or a quote is what makes a score defensible a year later. | `docs/RUBRIC-FORMAT.md` |
+| An incomplete mapping stops the export instead of writing what it has | A blank column looks exactly like a column of zeros. Half a gradebook is worse than no gradebook because it gets imported. | `docs/GRADEBOOK.md` |
+| `submissions check` lists students who did not submit but does not fail | That is a fact about the class, not a defect in the folder. Failing on it would train people to ignore the check. | `docs/GRADING-PROTOCOL.md` |
+| `mapping.csv` sits at the folder root, not inside `.eyeliner/` | It is the one file a TA may need to fix by hand when a PDF was mapped to the wrong person. Hidden in a config folder, it is the last place anyone looks. It is not called `submissions.csv` because that reads like part of `submissions/`. | `docs/POLICY.md` |
+| Reports are regenerated on every `canvas send` instead of being read back from disk | A stale report attached to a student is silent and unfixable after the fact. Regenerating from the ledger costs milliseconds and removes the failure mode instead of detecting it. | `docs/REPORTS.md` |
+| `canvas send` never posts a grade | Grades travel through the CSV, where a TA can read the whole column before importing. Two write paths to one number eventually disagree. | `docs/REPORTS.md` |
+| One report per student, not one per group | Each student opens their own submission and expects their own file. The group members' copies are identical by construction, because they are rendered from the same submission records. | `docs/REPORTS.md` |
+| `grade check` also fails on mapping problems | A clean ledger over an unmapped PDF is not a clean run: someone's grade is missing and the check would otherwise say OK. | `docs/GRADING-PROTOCOL.md` |
+| The protocol lives in `.eyeliner/AGENTS.md` and the root `AGENTS.md` is only a pointer | Agents look at the root first, but two full copies drift. One canonical file next to the policy, one stable pointer. | `AGENTS.md` |
+| Rubric item ids are slugs and must never be renamed | Every ledger record keys on the id. A rename orphans scores rather than moving them, and the validator will report the orphan instead of guessing. | `docs/RUBRIC-FORMAT.md` |
+| An unknown key anywhere in a policy is fatal | A misspelled `feedback_dir` that is silently ignored is a setting the author believes is in force. Refusing is the only honest answer. | `docs/POLICY.md` |
+
+## 2. Rejected approaches (do not reopen without a new reason)
+
+- Per-student scores inside a group. The hand-in is the unit of judgement; splitting it invites
+  arguments about contribution the rubric does not measure. Reopen only if a class starts grading
+  individual contributions inside a group.
+- Editing `grades.csv` in place by default. A failed run would cost the download, and the download is
+  the only copy of the gradebook before Canvas sees it.
+- Letting an agent write `grades/scores.jsonl` directly. Every rule in the engine assumes the writer
+  went through `grade record`; a hand-written line would be found later by `grade check`, but only
+  after it had been trusted.
+- Deriving the mapping from PDF file names. The names are submission ids, not logins. Anything derived
+  there would be a guess dressed as a mapping.
+- Reading submitters off the cover page automatically (OCR). Deferred, not rejected forever: it needs
+  a confidence story, and today an ambiguous name must reach a human.
+- Posting grades through the Canvas API. The CSV import is an audit step a TA can inspect; an API that
+  posts directly removes the last place a human looks.
+- Keeping a second, per-submission report page beside the per-student reports. Two renderings of one
+  ledger drift, and the second one is never read by anyone who does not already have the first.
+- Anonymizing logins (`S001`, `S002`) as the first draft did. The PDFs carry names, the report must
+  name the student, and the mapping becomes a second identity system to maintain.
+- A flag that bypasses validation for one unusual score. The way to award an unusual score is to fix
+  the rubric; a bypass flag is how a rubric quietly stops being the source of truth.
+- Auto-triggering a grading run when a PDF appears in `submissions/`. It needs API keys, a cost cap and
+  retry policy, and it removes the moment where a human decides the run should start.
+- Storing the mapping inside the ledger. The mapping is needed before the first score exists, and it
+  survives a rubric edit that invalidates scores.
+- Embedding a PDF library so the engine reads the scans itself. Rendering and OCR are the agent's job;
+  a library here would imply the engine is judging the work rather than checking the judgement.
+- Filling every row of the target column with 0 before grading. It hides the difference between "not
+  graded yet" and "graded as zero", which is the distinction the whole design protects.
+
+## 3. Process conventions
+
+- Exit codes: `0` clean, `1` the check ran and found something, `2` the command could not start (bad
+  policy, bad gradebook, bad column), `3` only `canvas send` (could not run). `1` and `2` never mean
+  clean, and no command turns one into the other.
+- Every refusal names the file, the key and the line when there is one. A message that only says
+  "invalid" is a bug in the message.
+- Tests use invented identities (`alice`, `bob`, `carol`, `dave`); no real login, name, section or
+  Canvas id is written into this repo.
+- A release changes the tag in `README.md`, `__version__`, `plugin.json`, and every assignment's
+  `requirements-dev.txt`. A behavior change needs a `CHANGELOG.md` entry with the migration a grader has
+  to perform; a docs-only change does not.
+- Document file names under `docs/` are upper case (extension stays `.md`).
+- The engine is harness-agnostic. `AGENTS.md` is the entry point for any agent; the Claude Code plugin
+  is a convenience and may be deleted without changing the protocol.
+- Decisions about *why* a rule exists go here; the mechanism goes in the document the row points at;
+  the day-to-day order of work goes in `docs/GRADING-PROTOCOL.md`.
+
+## 4. Direction
+
+- Grades travel by CSV; reasons travel by Canvas comment. The two never merge into one channel.
+- One score per hand-in. Group members share it; no instructor has asked for anything else.
+- The rubric is the only source of what a score may be. A handout is documentation, and when it
+  disagrees with the TOML, the TOML wins and the handout is the bug.
+- Fail closed over partial results, in every command, including the ones that only read.
+- The engine stays free of page rendering and OCR. Agents read scans; the engine checks what they
+  decided and refuses what cannot be defended.
+- Deferred, not rejected: PDF page splitting, automatic cover-page extraction, re-grading after a
+  rubric edit, and a similarity check between submissions.
