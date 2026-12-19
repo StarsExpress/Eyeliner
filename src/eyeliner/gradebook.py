@@ -181,6 +181,11 @@ def load_gradebook(path: Path) -> Gradebook:
         with path.open(encoding="utf-8-sig", newline="") as handle:
             rows = [list(row) for row in csv.reader(handle)]
 
+    except FileNotFoundError as error:
+        raise GradebookError(
+            f"no roster at {path}: copy the Canvas export there and try again"
+        ) from error
+
     except OSError as error:
         raise GradebookError(f"cannot read the gradebook {path}: {error}") from error
 

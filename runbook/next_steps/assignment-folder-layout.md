@@ -15,26 +15,26 @@ One folder per assignment (assignments differ in points, so nothing is shared at
 ```
 assignment/
 ├── AGENTS.md               the protocol pointer
-├── roster/mapping.csv             submission,login — written while reading cover pages
 ├── .eyeliner/              eyeliner.toml, rubric.toml, AGENTS.md
-├── submissions/            one PDF per hand-in, named by its submission id
 ├── roster/
-│   └── roster.csv          the Canvas export: three header rows, one assignment column
+│   ├── roster.csv          the Canvas export: three header rows, one assignment column
+│   └── mapping.csv         submission,login — written while reading cover pages
+├── submissions/            one PDF per hand-in, named by its submission id
 └── grades/
-    ├── roster/roster.csv          the same table with that column filled
+    ├── grades.csv          the same table with that column filled
     ├── scores.jsonl        the ledger
     └── reports/<login>/    one grading report per student
 ```
 
 `roster/roster.csv` carries the export's own headers — `Student,ID,SIS Login ID,Section`, then the
 assignment column naming its Canvas id, then a `Points Possible` row — so the engine reads it exactly as
-it reads today's `roster/roster.csv`. The worked example is `runbook/discussions/example_roster.csv`.
+it reads today's `grades.csv`. The worked example is `examples/grading-folder/`.
 
 ## What exists today
 
-`init` writes `.eyeliner/{eyeliner.toml,rubric.toml,AGENTS.md}`, `roster/mapping.csv` and `AGENTS.md`. It
-creates neither `submissions/` nor a `roster/` nor `grades/`. The policy still calls the input
-`roster/roster.csv` at the root, and `report csv` writes `grades/grades.csv` beside it.
+`init` wrote `.eyeliner/{eyeliner.toml,rubric.toml,AGENTS.md}`, `mapping.csv` and `AGENTS.md`. It
+created neither `submissions/` nor a `roster/` nor `grades/`. The policy called the input `grades.csv` at
+the root, and `report csv` wrote `grades.filled.csv` beside it.
 
 ## Decisions
 

@@ -1,0 +1,106 @@
+# A worked rubric for the example folder: 40 points, one item per judgement, five modes.
+#
+# Every point below is invented, and so is every student on `roster/roster.csv`.
+
+[rubric]
+id = "essay-1"
+title = "Essay 1 — Written"
+assignment = "Essay 1"
+version = "1"
+total_points = 40
+instructions = """
+Read the whole essay once, then score one item at a time against the table this file produces.
+"""
+
+[[items]]
+id = "thesis"
+title = "Thesis"
+points = 12
+mode = "levels"
+evidence = "page"
+prompt = "State the argument the essay makes."
+
+[[items.levels]]
+points = 12
+descriptor = "Clear, specific thesis that answers the prompt."
+
+[[items.levels]]
+points = 9
+descriptor = "A thesis is present but broader than the prompt asks."
+
+[[items.levels]]
+points = 6
+descriptor = "The thesis is implicit or merely restates the prompt."
+
+[[items.levels]]
+points = 0
+descriptor = "Missing."
+
+[[items]]
+id = "evidence"
+title = "Evidence"
+points = 12
+mode = "checkpoints"
+evidence = "quote"
+
+[[items.checkpoints]]
+id = "e-primary"
+points = 5
+descriptor = "Primary source quoted and tied to the claim."
+
+[[items.checkpoints]]
+id = "e-secondary"
+points = 4
+descriptor = "Secondary source quoted and tied to the claim."
+
+[[items.checkpoints]]
+id = "e-analysis"
+points = 3
+descriptor = "The evidence is interpreted, not just listed."
+
+[[items]]
+id = "structure"
+title = "Structure"
+points = 10
+mode = "deductions"
+evidence = "page"
+
+[[items.deductions]]
+id = "missing"
+points = 10
+descriptor = "Missing or incorrect: no discernible organization."
+
+[[items.deductions]]
+id = "insufficient"
+points = 8
+descriptor = "Insufficient: paragraphs in no order, or a claim with no support."
+
+[[items.deductions]]
+id = "partial"
+points = 5
+descriptor = "Partial: an organization exists but the transitions are missing."
+
+[[items.deductions]]
+id = "mostly-correct"
+points = 2
+descriptor = "Mostly correct: ordered, with one misplaced paragraph."
+
+[[items.deductions]]
+id = "correct"
+points = 0
+descriptor = "Correct."
+
+[[items]]
+id = "style"
+title = "Style"
+points = 4
+mode = "range"
+step = 1
+evidence = "none"
+
+[[items]]
+id = "citations"
+title = "Citations"
+points = 2
+mode = "binary"
+evidence = "none"

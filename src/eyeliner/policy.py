@@ -67,7 +67,7 @@ SCHEMA: dict[str, Any] = {
         "allow_partial_credit": True,
     },
     # Where the filled gradebook and the per-student grading reports go. The export never
-    # overwrites the download unless `--in-place` asks for it.
+    # writes `report.out` and never the roster.
     "report": {
         "out": "grades/grades.csv",
         "reports_dir": "grades/reports",

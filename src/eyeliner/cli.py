@@ -12,7 +12,7 @@
     eyeliner grade record --submission ID --item ID --points N [--status ...] [--evidence TEXT]
     eyeliner grade check [--root DIR] [--ledger PATH]
     eyeliner grade summary [--root DIR]
-    eyeliner report csv --column TEXT [--out PATH] [--in-place] [--root DIR]
+    eyeliner report csv --column TEXT [--out PATH] [--root DIR]
     eyeliner report docs [--root DIR]
     eyeliner canvas send [--root DIR] [--column TEXT] [--only LOGIN] [--execute]
 

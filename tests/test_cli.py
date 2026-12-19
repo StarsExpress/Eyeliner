@@ -365,7 +365,7 @@ def test_a_missing_gradebook_is_bad_input(tmp_path: Path, capsys) -> None:
     (tmp_path / "roster/roster.csv").unlink()
 
     assert main(["submissions", "check", "--root", str(tmp_path)]) == 2
-    assert "cannot read the gradebook" in capsys.readouterr().err
+    assert "no roster at" in capsys.readouterr().err
 
 
 def test_two_assignments_keep_their_own_totals(tmp_path: Path, capsys) -> None:
