@@ -25,8 +25,8 @@ from helpers import DEDUCTION_RUBRIC, POLICY, full_ledger, make_assignment, reco
 def context(tmp_path: Path):
     make_assignment(tmp_path)
     policy = load_policy(tmp_path)
-    gradebook = load_gradebook(tmp_path / "grades.csv")
-    submissions = build_submissions(policy, gradebook, read_mapping(tmp_path / "mapping.csv"))
+    gradebook = load_gradebook(tmp_path / "roster/roster.csv")
+    submissions = build_submissions(policy, gradebook, read_mapping(tmp_path / "roster/mapping.csv"))
 
     return rubric_from_policy(policy), submissions
 
@@ -199,11 +199,11 @@ def deduction_world(tmp_path: Path):
         policy=POLICY.replace("total_points = 40", "total_points = 10"),
     )
     policy = load_policy(tmp_path)
-    gradebook = load_gradebook(tmp_path / "grades.csv")
+    gradebook = load_gradebook(tmp_path / "roster/roster.csv")
 
     return (
         rubric_from_policy(policy),
-        build_submissions(policy, gradebook, read_mapping(tmp_path / "mapping.csv")),
+        build_submissions(policy, gradebook, read_mapping(tmp_path / "roster/mapping.csv")),
     )
 
 

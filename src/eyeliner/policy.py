@@ -47,16 +47,17 @@ SCHEMA: dict[str, Any] = {
     "rubric": {
         "path": ".eyeliner/rubric.toml",
     },
-    # `grades.csv` is the Canvas export a grader downloads; `column` is the assignment's column in it.
-    # The column can also be passed per run with `report csv --column`, which wins over this one.
+    # `roster/roster.csv` is the Canvas export a grader downloads, and `column` is the one assignment
+    # column in it that this run fills. The column can also be passed per run with `report csv
+    # --column`, which wins over this one.
     "gradebook": {
-        "path": "grades.csv",
+        "path": "roster/roster.csv",
         "column": "",
     },
     # One PDF per hand-in, named by the submission id. `mapping` is where a PDF meets its students.
     "submissions": {
         "dir": "submissions",
-        "mapping": "mapping.csv",
+        "mapping": "roster/mapping.csv",
     },
     # The grade ledger is append-only JSON Lines: one record per submission and rubric item.
     "grading": {
@@ -66,9 +67,9 @@ SCHEMA: dict[str, Any] = {
         "allow_partial_credit": True,
     },
     # Where the filled gradebook and the per-student grading reports go. The export never
-    # overwrites the download unless `--in-place` asks for it.
+    # writes `report.out` and never the roster.
     "report": {
-        "out": "grades.filled.csv",
+        "out": "grades/grades.csv",
         "reports_dir": "grades/reports",
     },
     # Optional: attach each student's grading report to their Canvas submission. Grades still travel
@@ -277,7 +278,7 @@ def _check_engine_version(requirement: str) -> None:
     match = re.fullmatch(r">=\s*(\d+(?:\.\d+)*)", requirement.strip())
 
     if not match:
-        raise PolicyError(f"assignment.engine must look like '>=0.2.0', not '{requirement}'")
+        raise PolicyError(f"assignment.engine must look like '>=0.3.0', not '{requirement}'")
 
     if _version_tuple(__version__) < _version_tuple(match.group(1)):
         raise PolicyError(

@@ -46,21 +46,22 @@ The plugin is dropped into the folder a grader downloads. Everything it needs is
 grading-folder/
 ├── AGENTS.md               the protocol for an agent (start here)
 ├── README.md               the same story for a human
-├── grades.csv              the Canvas export: every student, every column
-├── submissions/            one PDF per hand-in, named by its submission id
-│   ├── 1001.pdf            a group report: two students, one document
-│   └── 1002.pdf
-├── mapping.csv             submission,login — the mapping, written once
 ├── .eyeliner/
 │   ├── eyeliner.toml       how this assignment is graded
 │   ├── rubric.toml         what each point is for
 │   └── AGENTS.md           the protocol an agent follows (also written by `init`)
-└── grades/                 the ledger, the reports, the filled copy
+├── roster/
+│   ├── roster.csv          the Canvas export: every student, every column
+│   └── mapping.csv         submission,login — the mapping, written once
+├── submissions/            one PDF per hand-in, named by its submission id
+│   ├── 1001.pdf            a group report: two students, one document
+│   └── 1002.pdf
+└── grades/                 the output: grades.csv, the ledger, the reports
 ```
 
 > [!NOTE]
 > The PDF name says nothing about who wrote it. The cover page does, and a grader reads it; that
-> reading is recorded in `mapping.csv`. One PDF may carry several students — a group report is graded
+> reading is recorded in `roster/mapping.csv`. One PDF may carry several students — a group report is graded
 > once and every member gets the score. See [GRADEBOOK.md](docs/GRADEBOOK.md) for what lands in whose
 > cell.
 
@@ -83,8 +84,8 @@ grading-folder/
    ambiguous column name: each stops the run.
 6. **The engine is shared; the rubric belongs to the assignment.** Modes and checks live here. Points,
    descriptors and groups live in `<assignment>/.eyeliner/rubric.toml`.
-7. **The download is not the output.** The filled gradebook is written beside it; `--in-place` is a
-   decision, not a default.
+7. **The download is not the output.** `roster/roster.csv` is what came in; the filled table is
+   `grades/grades.csv`, and nothing writes back over the roster.
 8. **Leave the next grader room.** What is built, what is not, and why are written down, not implied.
 
 ## Status
@@ -106,16 +107,16 @@ Python 3.10 or newer. Install the engine, pinned to a tag, so everyone grading a
 version:
 
 ```
-pip install "git+https://github.com/StarsExpress/Eyeliner@v0.2.0"   # or: pip install -e . from a checkout
+pip install "git+https://github.com/StarsExpress/Eyeliner@v0.3.0"   # or: pip install -e . from a checkout
 ```
 
 Put the pinned line in the grading folder's `requirements-dev.txt` so every grader gets the same
 version. In that file the line is written
-`eyeliner @ git+https://github.com/StarsExpress/Eyeliner@v0.2.0`.
+`eyeliner @ git+https://github.com/StarsExpress/Eyeliner@v0.3.0`.
 
 > [!IMPORTANT]
 > The tag must exist where `pip` fetches from, or the install fails with "no matching distribution".
-> Publish it with the release (`git push origin v0.2.0`). This section is the only place that names
+> Publish it with the release (`git push origin v0.3.0`). This section is the only place that names
 > the current tag; other docs point here.
 
 When you release, change the tag here, `__version__` in
@@ -139,7 +140,7 @@ reads the scans and picks scores needs an agent — see [Talking to the agent](#
 eyeliner init --total 40               # policy + rubric scaffold at THIS assignment's total
 eyeliner rubric check                  # the rubric must add up before anyone grades
 eyeliner rubric show                   # the rubric as Markdown: what an agent reads
-eyeliner gradebook columns             # every column in grades.csv and its points possible
+eyeliner gradebook columns             # every column in roster/roster.csv and its points possible
 eyeliner submissions check             # every PDF mapped, every login real, who did not submit
 ```
 
@@ -163,7 +164,7 @@ eyeliner grade summary                 # one line per submission, with its membe
 And out:
 
 ```
-eyeliner report csv --column "Essay 1 Written"   # writes grades.filled.csv
+eyeliner report csv --column "Essay 1 Written"   # writes grades/grades.csv
 eyeliner report docs                             # grades/reports/<login>/grade_report.{md,json}
 eyeliner canvas send                             # dry run: who would receive which report
 eyeliner canvas send --execute                   # really attach them on Canvas
@@ -175,8 +176,7 @@ score and its justification cannot disagree. `canvas send` attaches them to each
 as a comment; it never posts a grade.
 
 > [!WARNING]
-> `report csv --in-place` overwrites the `grades.csv` you downloaded (it keeps a `.bak`).
-> `canvas send --execute` posts to every student's submission. Both are decisions for a human; the
+> `canvas send --execute` posts to every student's submission. That is a decision for a human; the
 > agent should stop at the dry run unless asked.
 
 Exit codes: `0` clean, `1` the check ran and found a problem (an invalid rubric, an unmapped PDF, an
@@ -265,9 +265,9 @@ Useful variations:
 
 ## Gradebook
 
-`grades.csv` is the Canvas export, with its three header rows and the `Points Possible` row intact.
+`roster/roster.csv` is the Canvas export, with its three header rows and the `Points Possible` row intact.
 The engine reads it, picks exactly one column, writes each submission's total into every member's
-cell, and leaves the download untouched unless `--in-place` asks for it. A column that does not
+cell of `grades/grades.csv`, and never touches `roster/roster.csv`. A column that does not
 exist, is ambiguous, or is computed (`(read only)`) is refused with the candidates listed.
 
 > [!IMPORTANT]

@@ -102,7 +102,7 @@ def test_a_gradebook_outside_the_folder_is_refused(tmp_path: Path) -> None:
     write(
         tmp_path,
         ".eyeliner/eyeliner.toml",
-        "[assignment]\nid = 'x'\n[gradebook]\npath = '../grades.csv'\n",
+        "[assignment]\nid = 'x'\n[gradebook]\npath = '../roster/roster.csv'\n",
     )
 
     with pytest.raises(PolicyError, match="inside the assignment"):

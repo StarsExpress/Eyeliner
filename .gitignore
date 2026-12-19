@@ -17,6 +17,9 @@ htmlcov/
 .env
 *.pdf
 
+# The shipped example folder keeps its fixture CSVs; everything else stays local.
+!examples/**/*.csv
+
 # Generated per checkout by tools/gate/install.py; it holds absolute paths.
 tools/gate/cordis.patch.yml
 

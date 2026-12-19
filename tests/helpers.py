@@ -175,18 +175,18 @@ total_points = 40
 path = ".eyeliner/rubric.toml"
 
 [gradebook]
-path = "grades.csv"
+path = "roster/roster.csv"
 column = "Essay 1 Written"
 
 [submissions]
 dir = "submissions"
-mapping = "mapping.csv"
+mapping = "roster/mapping.csv"
 
 [grading]
 ledger = "grades/scores.jsonl"
 
 [report]
-out = "grades.filled.csv"
+out = "grades/grades.csv"
 reports_dir = "grades/reports"
 """
 
@@ -209,10 +209,10 @@ def make_assignment(
 ) -> Path:
     write(root, ".eyeliner/rubric.toml", rubric)
     write(root, ".eyeliner/eyeliner.toml", policy)
-    write(root, "grades.csv", gradebook)
+    write(root, "roster/roster.csv", gradebook)
 
     if mapping is not None:
-        write(root, "mapping.csv", mapping)
+        write(root, "roster/mapping.csv", mapping)
 
     for name in pdfs:
         write(root, f"submissions/{name}.pdf", "%PDF-1.4\n")

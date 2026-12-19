@@ -11,7 +11,7 @@ hold shared values. The schema with defaults is `SCHEMA` in `src/eyeliner/policy
 | key | default | meaning |
 | --- | --- | --- |
 | `id` | **required** | the assignment this policy grades |
-| `engine` | `""` | minimum `eyeliner` version, as `>=0.2.0`; a policy written for a newer engine stops here |
+| `engine` | `""` | minimum `eyeliner` version, as `>=0.3.0`; a policy written for a newer engine stops here |
 | `total_points` | `0` | `0` means "take it from the rubric"; any other value must equal the rubric's total |
 
 ## `[rubric]`
@@ -24,7 +24,7 @@ hold shared values. The schema with defaults is `SCHEMA` in `src/eyeliner/policy
 
 | key | default | meaning |
 | --- | --- | --- |
-| `path` | `grades.csv` | the Canvas export a grader downloaded |
+| `path` | `roster/roster.csv` | the Canvas export a grader downloaded |
 | `column` | `""` | the assignment's column, by name or unique fragment; `--column` wins |
 
 The column is matched against the export's header, ignoring case and surrounding spaces. A missing,
@@ -35,7 +35,7 @@ ambiguous or computed column is refused with the candidates listed; see `docs/GR
 | key | default | meaning |
 | --- | --- | --- |
 | `dir` | `submissions` | one PDF per hand-in; the file name (without `.pdf`) is the submission id |
-| `mapping` | `mapping.csv` | `submission,login` — which students are on which PDF |
+| `mapping` | `roster/mapping.csv` | `submission,login` — which students are on which PDF |
 
 The mapping is written by `eyeliner submissions map` after a grader reads the cover page. It is
 the only place a PDF meets a person, and it is checked before anything is scored.
@@ -53,7 +53,7 @@ the only place a PDF meets a person, and it is checked before anything is scored
 
 | key | default | meaning |
 | --- | --- | --- |
-| `out` | `grades.filled.csv` | where the filled gradebook goes when `--out` is not given |
+| `out` | `grades/grades.csv` | where the filled gradebook goes when `--out` is not given |
 | `reports_dir` | `grades/reports` | one `<login>/grade_report.md` and `.json` per student |
 
 ## `[canvas]`

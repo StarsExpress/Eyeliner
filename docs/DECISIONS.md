@@ -14,14 +14,14 @@ points at. Add a date only when a decision replaces an earlier one. Do not recor
 | `grade record` refuses a second record for the same submission and item | The ledger is append-only; a correction is a deliberate, visible edit, never a silent overwrite. A retry that would otherwise double a score stops instead. | `docs/GRADING-PROTOCOL.md` |
 | `needs_human` blocks the export and the send, and counts as open | A page that could not be read is not a zero. Blocking is the only way to guarantee nobody posts a grade that was never decided. | `docs/GRADING-PROTOCOL.md` |
 | A student on no submission keeps an empty cell, still after every check passes | Whether a non-submission is a zero is a grading decision. An engine that writes 0 on its own is deciding grading policy. | `docs/GRADEBOOK.md` |
-| `report csv` writes `grades.filled.csv`, not `grades.csv` | The downloaded export is evidence. Overwriting it is one mistake away from being unrecoverable, so it takes `--in-place`, which also keeps a `.bak`. | `docs/GRADEBOOK.md` |
+| `report csv` writes `grades/grades.csv`, never the roster | The export is evidence of what came in. There is no flag that writes over it, so the one unrecoverable mistake cannot be made. | `docs/GRADEBOOK.md` |
 | The engine never creates a gradebook column | Canvas matches an imported CSV on the assignment id inside the header. A column created here would carry a made-up id and import nothing, silently. | `docs/GRADEBOOK.md` |
 | A rubric scaffold is refused until `--total` is given | A scaffold that validates invites being graded with. The refusal names the one thing to set. | `docs/RUBRIC-FORMAT.md` |
 | Deduction bands are written as positive numbers (`points = 12` for a `-12.0 Points` row) | The file stores the deduction, not the residual; the minus sign is the screen's presentation. Storing `-12` would make the score arithmetic depend on the sign of a config value. | `docs/RUBRIC-FORMAT.md` |
 | Evidence is mandatory even when a score looks obvious | "Obvious" is the judgement a later reviewer cannot check. A page or a quote is what makes a score defensible a year later. | `docs/RUBRIC-FORMAT.md` |
 | An incomplete mapping stops the export instead of writing what it has | A blank column looks exactly like a column of zeros. Half a gradebook is worse than no gradebook because it gets imported. | `docs/GRADEBOOK.md` |
 | `submissions check` lists students who did not submit but does not fail | That is a fact about the class, not a defect in the folder. Failing on it would train people to ignore the check. | `docs/GRADING-PROTOCOL.md` |
-| `mapping.csv` sits at the folder root, not inside `.eyeliner/` | It is the one file a TA may need to fix by hand when a PDF was mapped to the wrong person. Hidden in a config folder, it is the last place anyone looks. It is not called `submissions.csv` because that reads like part of `submissions/`. | `docs/POLICY.md` |
+| `roster/mapping.csv` sits at the folder root, not inside `.eyeliner/` | It is the one file a TA may need to fix by hand when a PDF was mapped to the wrong person. Hidden in a config folder, it is the last place anyone looks. It is not called `submissions.csv` because that reads like part of `submissions/`. | `docs/POLICY.md` |
 | Reports are regenerated on every `canvas send` instead of being read back from disk | A stale report attached to a student is silent and unfixable after the fact. Regenerating from the ledger costs milliseconds and removes the failure mode instead of detecting it. | `docs/REPORTS.md` |
 | `canvas send` never posts a grade | Grades travel through the CSV, where a TA can read the whole column before importing. Two write paths to one number eventually disagree. | `docs/REPORTS.md` |
 | One report per student, not one per group | Each student opens their own submission and expects their own file. The group members' copies are identical by construction, because they are rendered from the same submission records. | `docs/REPORTS.md` |
@@ -38,7 +38,7 @@ points at. Add a date only when a decision replaces an earlier one. Do not recor
 - Per-student scores inside a group. The hand-in is the unit of judgement; splitting it invites
   arguments about contribution the rubric does not measure. Reopen only if a class starts grading
   individual contributions inside a group.
-- Editing `grades.csv` in place by default. A failed run would cost the download, and the download is
+- Editing `roster/roster.csv` in place by default. A failed run would cost the download, and the download is
   the only copy of the gradebook before Canvas sees it.
 - Letting an agent write `grades/scores.jsonl` directly. Every rule in the engine assumes the writer
   went through `grade record`; a hand-written line would be found later by `grade check`, but only

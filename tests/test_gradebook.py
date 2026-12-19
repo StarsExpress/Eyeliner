@@ -13,7 +13,7 @@ from helpers import GRADEBOOK, make_assignment
 def gradebook(tmp_path: Path):
     make_assignment(tmp_path)
 
-    return load_gradebook(tmp_path / "grades.csv")
+    return load_gradebook(tmp_path / "roster/roster.csv")
 
 
 def test_the_export_is_read_row_by_row(tmp_path: Path) -> None:
@@ -59,7 +59,7 @@ def test_a_computed_column_is_refused(tmp_path: Path) -> None:
     make_assignment(tmp_path, gradebook=text)
 
     with pytest.raises(GradebookError, match="computed column"):
-        load_gradebook(tmp_path / "grades.csv").column("Current Score")
+        load_gradebook(tmp_path / "roster/roster.csv").column("Current Score")
 
 
 def test_a_name_resolves_in_both_orders(tmp_path: Path) -> None:
@@ -73,7 +73,7 @@ def test_a_name_resolves_in_both_orders(tmp_path: Path) -> None:
 def test_a_repeated_name_returns_every_match(tmp_path: Path) -> None:
     text = GRADEBOOK.replace('"Kim, Carol"', '"Kim, Alice"')
     make_assignment(tmp_path, gradebook=text)
-    book = load_gradebook(tmp_path / "grades.csv")
+    book = load_gradebook(tmp_path / "roster/roster.csv")
 
     assert len(book.find("Alice")) == 2
 
@@ -107,14 +107,14 @@ def test_a_repeated_login_is_refused(tmp_path: Path) -> None:
     make_assignment(tmp_path, gradebook=text)
 
     with pytest.raises(GradebookError, match="more than once"):
-        load_gradebook(tmp_path / "grades.csv")
+        load_gradebook(tmp_path / "roster/roster.csv")
 
 
 def test_a_csv_without_a_login_column_is_refused(tmp_path: Path) -> None:
     make_assignment(tmp_path, gradebook="Student,ID\nA,1\n")
 
     with pytest.raises(GradebookError, match="SIS Login ID"):
-        load_gradebook(tmp_path / "grades.csv")
+        load_gradebook(tmp_path / "roster/roster.csv")
 
 
 def test_an_unknown_login_is_refused(tmp_path: Path) -> None:

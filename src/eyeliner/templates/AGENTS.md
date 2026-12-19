@@ -11,9 +11,9 @@ will find this on its own. If not, the human will point you here.
 
 | path | what it is |
 | --- | --- |
-| `grades.csv` | the Canvas export: every student, every column. Never edit it. |
+| `roster/roster.csv` | the Canvas export: every student, every column. Never edit it. |
 | `submissions/*.pdf` | one hand-in per file, named by submission id. One file may belong to several students. |
-| `mapping.csv` | `submission,login` — which students are on which PDF. You write it as you read cover pages. |
+| `roster/mapping.csv` | `submission,login` — which students are on which PDF. You write it as you read cover pages. |
 | `.eyeliner/rubric.toml` | the rubric: what each point is for and which scores exist. |
 | `.eyeliner/eyeliner.toml` | this assignment's settings (column, paths, strictness). |
 | `grades/` | output: the ledger, one report per student, the filled copy. |
@@ -59,9 +59,9 @@ the mistake.
 - Never write a zero for a page you could not read. Use `--status needs_human` with a reason that tells
   a human exactly what to open.
 - Never guess a student when a name matches more than one person.
-- Never edit `grades/scores.jsonl` or `mapping.csv` by hand instead of using the commands.
+- Never edit `grades/scores.jsonl` or `roster/mapping.csv` by hand instead of using the commands.
 - Never grade one submission by comparing it to another.
-- Never run `report csv --in-place` or `canvas send --execute` unless the human asked for it.
+- Never run `canvas send --execute` unless the human asked for it.
 - Never attach reports to Canvas before `grade check` is clean.
 
 ## When something is missing
@@ -70,7 +70,7 @@ the mistake.
 the install line is in `README.md`. Do not reimplement the rules by hand — the engine is the thing
 that refuses an unsupported score, and that protection disappears if you bypass it.
 
-`no submissions folder` or `no grades.csv` means the human has not finished setting up the folder.
+`no submissions folder` or `no roster/roster.csv` means the human has not finished setting up the folder.
 Say what is missing instead of inventing it.
 
 ## The longer version

@@ -6,27 +6,29 @@ and the grading folder you were given.
 ```
 grading-folder/
 ├── AGENTS.md           the protocol the agent follows
-├── grades.csv          the Canvas export you downloaded
+├── roster/
+│   ├── roster.csv      the Canvas export you downloaded
+│   └── mapping.csv     which students are on which PDF (the mapping)
 ├── submissions/        every PDF the class handed in
-├── mapping.csv         which students are on which PDF (the mapping)
+├── grades/             where grades.csv and the reports come out
 └── .eyeliner/          the rubric and the settings
 ```
 
 ## 1. Install, once
 
 ```
-python3 -m pip install "git+https://github.com/StarsExpress/Eyeliner@v0.2.0"
-eyeliner --version        # prints 0.2.0
+python3 -m pip install "git+https://github.com/StarsExpress/Eyeliner@v0.3.0"
+eyeliner --version        # prints 0.3.0
 ```
 
-If pip says it cannot find `v0.2.0`, the tag has not been published yet — ask the maintainer, or install
+If pip says it cannot find `v0.3.0`, the tag has not been published yet — ask the maintainer, or install
 a checkout with `pip install -e .` while that is sorted out.
 
 If `pip` refuses with `externally-managed-environment`, use a virtualenv:
 
 ```
 python3 -m venv .venv && source .venv/bin/activate
-pip install "git+https://github.com/StarsExpress/Eyeliner@v0.2.0"
+pip install "git+https://github.com/StarsExpress/Eyeliner@v0.3.0"
 ```
 
 ## 2. Check the folder before anyone grades
@@ -43,7 +45,7 @@ eyeliner submissions check
   inherit the mistake.
 - `gradebook columns` must list the assignment's column, for example `Essay 1 Written (1234568)`.
   If it is missing, the assignment has not been created in Canvas yet; create it, download
-  `grades.csv` again, and retry.
+  `roster/roster.csv` again, and retry.
 - `submissions check` must say `OK`. It lists PDFs nobody has been mapped to yet, and students who
   did not submit. The mapping is the agent's job (step 3), so run this again afterwards.
 
@@ -82,7 +84,7 @@ Two things to watch while it works:
 eyeliner submissions check                        # 1. every PDF mapped, every login real
 eyeliner grade check                              # 2. every item scored, every score supported
 eyeliner grade summary                            # 3. totals per PDF, with its members
-eyeliner report csv --column "Essay 1 Written"   # 4. grades.filled.csv
+eyeliner report csv --column "Essay 1 Written"   # 4. grades/grades.csv
 ```
 
 Read the output of each one. `grade check` printing `OK` is the gate; anything else is a decision that
@@ -115,7 +117,7 @@ skipped.
 
 ## 6. Before you import into Canvas
 
-The default output is `grades.filled.csv`; your downloaded `grades.csv` is untouched.
+The default output is `grades/grades.csv`; your downloaded `roster/roster.csv` is untouched.
 
 - Open it and confirm the header rows and every other column look untouched.
 - Confirm the assignment's column holds numbers, and that the only blank cells belong to students who
@@ -125,14 +127,14 @@ The default output is `grades.filled.csv`; your downloaded `grades.csv` is untou
 Then import it in Canvas (`Gradebook → Import`) and check a few students against
 `eyeliner grade summary`.
 
-If you really must overwrite the download, `--in-place` writes `grades.csv` and keeps
-`grades.csv.bak`. Ask the maintainer first.
+The roster is never written: `roster/roster.csv` is the record of what came in, and
+`grades/grades.csv` is the only file the engine fills.
 
 ## When something fails
 
 | message | what it means | what to do |
 | --- | --- | --- |
-| `no column matches 'Essay 1 Written'` | Canvas does not have the assignment yet | create it in Canvas, download `grades.csv` again |
+| `no column matches 'Essay 1 Written'` | Canvas does not have the assignment yet | create it in Canvas, download `roster/roster.csv` again |
 | `1002.pdf is not mapped` | nobody read that cover page yet | map it: `gradebook find` then `submissions map` |
 | `X is on two submissions` | one student appears on two PDFs | a human decides which hand-in counts, then fix the mapping |
 | `'nobody' is not an SIS Login ID` | the name on the PDF does not match the gradebook | search by surname; if it still fails, ask the student or the maintainer |
@@ -146,8 +148,8 @@ If you really must overwrite the download, `--in-place` writes `grades.csv` and 
 ## Do not
 
 - Do not edit `grades/scores.jsonl` by hand.
-- Do not edit `mapping.csv` by hand unless you are fixing one wrong login.
-- Do not overwrite `grades.csv` without being asked to.
+- Do not edit `roster/mapping.csv` by hand unless you are fixing one wrong login.
+- Do not overwrite `roster/roster.csv` without being asked to.
 - Do not import a gradebook that `grade check` has not passed.
 
 The reasoning behind each rule is in `docs/GRADING-PROTOCOL.md`; the CSV rules are in
