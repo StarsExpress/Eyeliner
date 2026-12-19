@@ -35,6 +35,15 @@ be.
 If `eyeliner rubric check` fails, stop: the rubric does not add up, and every grade would inherit
 the mistake.
 
+## Reading the scan
+
+You are the only thing that opens the PDF. Before the first score, open one submission and answer
+two questions: who is named on page 1, and how many pages the file has. If you cannot answer both,
+say so and stop — a score written without seeing the page is a guess, and no command can catch it.
+
+Evidence cites the PDF's own page index: the cover is page 1, whatever number is printed on it.
+When the printed number differs, cite the file's index and mention the other — `p.3 (printed 2)`.
+
 ## The loop
 
 1. **Check the folder.** `eyeliner rubric check` must pass; `eyeliner submissions check` lists

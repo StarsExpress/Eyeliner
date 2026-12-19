@@ -172,7 +172,8 @@ without a bump makes every later reading of the ledger ambiguous.
 - `item` — the rubric item id.
 - `points` — one of the values the item allows.
 - `status` — `scored`, `needs_human` or `excluded`.
-- `evidence` — the page or quote the score stands on; required by the item.
+- `evidence` — the page or quote the score stands on; required by the item. A page is the PDF's own
+  index, cover as page 1; when the printed number differs, write `p.3 (printed 2)`.
 - `rationale` — one sentence a TA could defend to the student.
 - `deduction` — the severity band applied, for a `deductions` item; checked against the score.
 
