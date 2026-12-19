@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 from eyeliner.cli import main
@@ -421,6 +422,51 @@ def test_resolve_without_a_record_is_refused(tmp_path: Path) -> None:
 
     assert code == 1
     assert not (tmp_path / "grades/scores.jsonl").exists()
+
+
+def test_status_lists_what_is_still_open(tmp_path: Path, capsys) -> None:
+    make_assignment(tmp_path)
+    ledger_with_a_gap(tmp_path)
+
+    assert main(["grade", "status", "--root", str(tmp_path)]) == 0
+
+    output = capsys.readouterr().out
+
+    assert "1001" in output
+    assert "needs_human: thesis" in output
+    assert "1002" not in output
+
+
+def test_status_json_is_the_fan_out_shape(tmp_path: Path, capsys) -> None:
+    make_assignment(tmp_path)
+    ledger_with_a_gap(tmp_path)
+
+    assert main(["grade", "status", "--root", str(tmp_path), "--json"]) == 0
+
+    payload = json.loads(capsys.readouterr().out)
+    entry = payload["submissions"][0]
+
+    assert payload["complete"] is False
+    assert entry["submission"] == "1001"
+    assert entry["students"] == ["alice", "bob"]
+    assert entry["missing"] == []
+    assert entry["needs_human"] == ["thesis"]
+    assert entry["scored"] == 4
+    assert entry["expected"] == 5
+    assert entry["path"].endswith("1001.pdf")
+
+
+def test_status_is_empty_when_nothing_is_open(tmp_path: Path, capsys) -> None:
+    make_assignment(tmp_path)
+    full_ledger(tmp_path)
+
+    assert main(["grade", "status", "--root", str(tmp_path)]) == 0
+
+    assert "nothing is open" in capsys.readouterr().out
+
+    assert main(["grade", "status", "--root", str(tmp_path), "--json"]) == 0
+
+    assert json.loads(capsys.readouterr().out) == {"complete": True, "submissions": []}
 
 
 def test_grade_check_and_summary(tmp_path: Path) -> None:
