@@ -3,6 +3,18 @@
 Every release is a git tag, and every grading folder pins one. Read the entry for the version you are
 upgrading to before you re-run anything on a folder that already has grades in it.
 
+## 0.7.1
+
+### Fixed
+
+- **`grade record --status needs_human` (or `excluded`, or `uncovered`) no longer demands `--points`.**
+  The documented example — `--status needs_human --rationale "page 3 is blank"` — was refused, which is
+  the one command a grader reaches for when a scan cannot be read.
+- **`--status uncovered` is accepted.** The status shipped in 0.4.0 but the command's list of choices
+  was never widened, so the only way to write one was a hand edit.
+- The list of statuses now comes from `scoring.STATUSES`, so a new status cannot be added to the model
+  and forgotten by the command again.
+
 ## 0.7.0
 
 ### Added
