@@ -30,3 +30,14 @@ tools/gate/cordis.patch.yml
 .DS_Store
 .idea/
 .vscode/
+
+# Show two work-tracking folders publicly, but keep every file inside them local-only.
+# Only `.gitkeep` placeholder is tracked.
+# Order matters: re-include the folder, ignore its contents, then re-include `.gitkeep`.
+!runbook/discussions/
+runbook/discussions/*
+!runbook/discussions/.gitkeep
+
+!runbook/next_steps/
+runbook/next_steps/*
+!runbook/next_steps/.gitkeep
