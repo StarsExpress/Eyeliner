@@ -29,6 +29,7 @@ that is not a Canvas export, a missing submissions folder). Neither 1 nor 2 ever
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import sys
 from dataclasses import dataclass
@@ -679,6 +680,69 @@ def run_grade_summary(world: World) -> int:
     return 0
 
 
+def run_grade_status(world: World, as_json: bool) -> int:
+    """What is still open, in the shape a fan-out harness can act on."""
+    path = world.policy.resolve(world.policy.section("grading")["ledger"])
+
+    try:
+        ledger = read_ledger(path)
+
+    except ScoringError as error:
+        return _fail(str(error))
+
+    latest: dict[tuple[str, str], Record] = {}
+
+    for record in ledger:
+        latest[(record.submission, record.item)] = record
+
+    entries = []
+
+    for submission in world.submissions:
+        missing = [
+            item.id
+            for item in world.rubric.items
+            if (submission.id, item.id) not in latest
+        ]
+        pending = [
+            item.id
+            for item in world.rubric.items
+            if latest.get((submission.id, item.id)) is not None
+            and latest[(submission.id, item.id)].status == "needs_human"
+        ]
+
+        if not missing and not pending:
+            continue
+
+        entries.append(
+            {
+                "submission": submission.id,
+                "path": str(submission.path),
+                "students": [student.login for student in submission.students],
+                "missing": missing,
+                "needs_human": pending,
+                "scored": len(world.rubric.items) - len(missing) - len(pending),
+                "expected": len(world.rubric.items),
+            }
+        )
+
+    if as_json:
+        print(json.dumps({"complete": not entries, "submissions": entries}, indent=2))
+
+        return 0
+
+    for entry in entries:
+        print(
+            f"{entry['submission']:<12} {entry['scored']}/{entry['expected']} items  "
+            f"missing: {', '.join(entry['missing']) or '-'}  "
+            f"needs_human: {', '.join(entry['needs_human']) or '-'}"
+        )
+
+    if not entries:
+        print(f"{PREFIX} nothing is open")
+
+    return 0
+
+
 def run_report_csv(world: World, column_name: str | None, out: Path | None) -> int:
     path = world.policy.resolve(world.policy.section("grading")["ledger"])
 
@@ -933,6 +997,10 @@ def build_parser() -> argparse.ArgumentParser:
     summary = grade_actions.add_parser("summary", help="one line per submission")
     summary.add_argument("--root", **root)
 
+    status = grade_actions.add_parser("status", help="what is still open, one entry per submission")
+    status.add_argument("--root", **root)
+    status.add_argument("--json", action="store_true", help="machine-readable, for a fan-out runner")
+
     report = commands.add_parser("report", help="fill the gradebook and write grading reports")
     report_actions = report.add_subparsers(dest="action", required=True)
     csv = report_actions.add_parser("csv", help="write one column of the gradebook")
@@ -1028,6 +1096,9 @@ def main(argv: list[str] | None = None) -> int:
 
         if arguments.action == "check":
             return run_grade_check(world, arguments.ledger)
+
+        if arguments.action == "status":
+            return run_grade_status(world, arguments.json)
 
         return run_grade_summary(world)
 

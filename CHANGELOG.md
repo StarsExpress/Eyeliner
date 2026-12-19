@@ -3,6 +3,20 @@
 Every release is a git tag, and every grading folder pins one. Read the entry for the version you are
 upgrading to before you re-run anything on a folder that already has grades in it.
 
+## 0.6.0
+
+### Added
+
+- **`grade status`** prints what is still open — the items with no record and the ones waiting on a
+  person — and exits `0` whether or not anything remains. `--json` is the shape a fan-out runner wants:
+  one entry per open submission with its PDF path, its students, `missing`, `needs_human`, `scored` and
+  `expected`.
+
+### Notes
+
+- Grading stays single-writer: one agent, one ledger. Nothing locks the ledger or the mapping, so a
+  resumed run re-reads the ledger and `grade status` is how it finds out where it stopped.
+
 ## 0.5.0
 
 ### Added

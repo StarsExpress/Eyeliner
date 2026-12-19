@@ -182,6 +182,7 @@ deliberately and visibly, not by editing history.
 ```
 eyeliner grade check        # 0 = every item scored, every score supported
 eyeliner grade summary      # totals and open items per submission
+eyeliner grade status       # what is left: missing items and needs_human ones
 eyeliner report csv --column "Essay 1 Written"   # grades/grades.csv
 ```
 
@@ -191,6 +192,24 @@ line it prints; each one is a grading decision that was never made.
 
 Then read the filled copy before importing it. `report csv` refuses to write while anything is
 unfinished, but it will happily write a wrong-but-complete score; the CSV is where a human looks last.
+
+## Resuming a run
+
+The ledger is the only state, so a resumed run re-reads it and skips what is already there.
+`grade status` is the front door: it lists every submission that still has an item with no record or
+one waiting on a person, and exits `0` whether or not anything remains — a run that has nothing left is
+not a failure.
+
+```
+eyeliner grade status --json
+```
+
+One entry per open submission, with its PDF path, its students, `missing`, `needs_human`, `scored` and
+`expected`, so a harness can hand one submission to one agent without parsing prose.
+
+Grading stays single-writer: one agent, one ledger. Nothing locks the ledger or the mapping, so two
+agents recording at once is not supported; a fan-out runner should give each agent its own submission
+and record the scores itself, in one process.
 
 ## Grading two ways
 

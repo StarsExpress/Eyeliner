@@ -49,6 +49,8 @@ the mistake.
    A `deductions` item also takes `--deduction <band>`.
 4. **Finish.** `eyeliner grade check` must exit 0; `eyeliner grade summary` shows the totals and
    each submission's members.
+   `eyeliner grade status` lists what is still open — the items with no record, and the ones
+   waiting on a person — and a resumed run starts there.
 5. **Export.** `eyeliner report csv --column "<the column>"` writes the filled gradebook;
    `eyeliner report docs` writes one report per student; `eyeliner canvas send` is a dry run
    that shows who would receive which report.
