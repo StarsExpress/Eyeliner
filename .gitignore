@@ -17,6 +17,9 @@ htmlcov/
 .env
 *.pdf
 
+# Generated per checkout by tools/gate/install.py; it holds absolute paths.
+tools/gate/cordis.patch.yml
+
 # Contour's in-repo draft area (see .contour/policy.toml, [work]).
 .contour/work/
 
