@@ -3,6 +3,20 @@
 Every release is a git tag, and every grading folder pins one. Read the entry for the version you are
 upgrading to before you re-run anything on a folder that already has grades in it.
 
+## 0.7.0
+
+### Added
+
+- **`grade status` names unmapped PDFs**, in the human line and in an `unmapped` array of the `--json`
+  payload. `complete` is true only when no submission is open *and* no PDF is unmapped, because the
+  export waits for both.
+
+### Changed
+
+- A PDF whose cover-page name cannot be resolved is left unmapped and the run carries on, instead of
+  stopping on it. `submissions check` and `grade status` keep naming it, and `report csv` still refuses
+  until every PDF has a student.
+
 ## 0.6.0
 
 ### Added

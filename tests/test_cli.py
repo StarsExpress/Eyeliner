@@ -466,7 +466,25 @@ def test_status_is_empty_when_nothing_is_open(tmp_path: Path, capsys) -> None:
 
     assert main(["grade", "status", "--root", str(tmp_path), "--json"]) == 0
 
-    assert json.loads(capsys.readouterr().out) == {"complete": True, "submissions": []}
+    payload = json.loads(capsys.readouterr().out)
+
+    assert payload == {"complete": True, "submissions": [], "unmapped": []}
+
+
+def test_status_names_an_unmapped_pdf(tmp_path: Path, capsys) -> None:
+    make_assignment(tmp_path, pdfs=("1001", "1002", "1003"))
+    full_ledger(tmp_path)
+
+    assert main(["grade", "status", "--root", str(tmp_path), "--json"]) == 0
+
+    payload = json.loads(capsys.readouterr().out)
+
+    assert payload["complete"] is False
+    assert [entry["submission"] for entry in payload["unmapped"]] == ["1003"]
+
+    assert main(["grade", "status", "--root", str(tmp_path)]) == 0
+
+    assert "1 unmapped PDF(s): 1003" in capsys.readouterr().out
 
 
 def test_grade_check_and_summary(tmp_path: Path) -> None:

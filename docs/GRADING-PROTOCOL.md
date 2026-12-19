@@ -44,8 +44,10 @@ The file name is an opaque submission id (`1001.pdf`). The students are on the f
    ```
 
    The matcher accepts `Last, First`, `First Last`, and a unique fragment. If two students match, it
-   refuses and lists both — never guess; ask a human, or find a distinguishing field (section, login
-   printout, the email on the cover page).
+   refuses and lists both — never guess. If a distinguishing field does not settle it (section, login
+   printout, the email on the cover page), leave that PDF unmapped and carry on with the next one:
+   `submissions check` and `grade status` keep naming it, and `report csv` waits for it, so one doubtful
+   cover page does not stall a run over forty.
 3. Record the mapping:
 
    ```
