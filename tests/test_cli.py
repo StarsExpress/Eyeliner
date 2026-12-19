@@ -501,6 +501,43 @@ def test_status_json_is_the_fan_out_shape(tmp_path: Path, capsys) -> None:
     assert entry["path"].endswith("1001.pdf")
 
 
+def test_status_names_a_roster_conflict(tmp_path: Path, capsys) -> None:
+    make_assignment(
+        tmp_path,
+        gradebook=GRADEBOOK.replace(
+            '"Zhang, Alice",101,alice,Section A,,', '"Zhang, Alice",101,alice,Section A,,85'
+        ),
+    )
+    full_ledger(tmp_path)
+
+    assert main(["grade", "status", "--root", str(tmp_path), "--json"]) == 0
+
+    payload = json.loads(capsys.readouterr().out)
+    entry = payload["submissions"][0]
+
+    assert payload["complete"] is False
+    assert entry["roster"] == "conflict"
+    assert entry["conflicts"] == [{"login": "alice", "roster": "85", "ledger": 28}]
+
+
+def test_an_agreeing_cell_leaves_the_queue_empty(tmp_path: Path, capsys) -> None:
+    make_assignment(
+        tmp_path,
+        gradebook=GRADEBOOK.replace(
+            '"Zhang, Alice",101,alice,Section A,,', '"Zhang, Alice",101,alice,Section A,,28'
+        ),
+    )
+    full_ledger(tmp_path)
+
+    assert main(["grade", "status", "--root", str(tmp_path), "--json"]) == 0
+
+    assert json.loads(capsys.readouterr().out) == {
+        "complete": True,
+        "submissions": [],
+        "unmapped": [],
+    }
+
+
 def test_status_is_empty_when_nothing_is_open(tmp_path: Path, capsys) -> None:
     make_assignment(tmp_path)
     full_ledger(tmp_path)

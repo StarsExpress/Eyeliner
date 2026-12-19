@@ -13,6 +13,8 @@ upgrading to before you re-run anything on a folder that already has grades in i
   writes nothing and lists the cells) or `report` (fills the column and prints what it replaced).
 - Every replaced cell is named in the output (`replaced alice (1001): 85 -> 28`), so an overwrite is
   never silent.
+- **`grade status` reports the roster as `agrees`, `conflict` or `ungraded`**, and lists a submission
+  that conflicts even when every item is scored, so the export's refusal is visible before it runs.
 
 ### Changed
 

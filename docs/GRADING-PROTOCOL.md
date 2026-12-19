@@ -210,6 +210,11 @@ eyeliner grade status --json
 One entry per open submission, with its PDF path, its students, `missing`, `needs_human`, `scored` and
 `expected`, so a harness can hand one submission to one agent without parsing prose.
 
+An entry also carries `roster`: `agrees` when every member already holds the total, `conflict` when one
+holds a different number (the export refuses that), and `ungraded` when the cells are empty. A submission
+that agrees is complete and is not listed; one that conflicts is listed even when every item is scored,
+because the export would stop on it.
+
 Grading stays single-writer: one agent, one ledger. Nothing locks the ledger or the mapping, so two
 agents recording at once is not supported; a fan-out runner should give each agent its own submission
 and record the scores itself, in one process.

@@ -44,7 +44,7 @@ from eyeliner.gradebook import (
     load_gradebook,
 )
 from eyeliner.policy import Policy, PolicyError, load_policy
-from eyeliner.report import existing_cells, fill_gradebook
+from eyeliner.report import Existing, existing_cells, fill_gradebook
 from eyeliner.reports import build_reports, write_reports
 from eyeliner.rubric import (
     Rubric,
@@ -703,6 +703,17 @@ def run_grade_status(world: World, as_json: bool) -> int:
     for record in ledger:
         latest[(record.submission, record.item)] = record
 
+    rules = world.policy.section("gradebook")
+    rows = {row.submission.id: row for row in totals(ledger, world.rubric, world.submissions)}
+    column = None
+
+    if rules["column"]:
+        try:
+            column = world.gradebook.column(rules["column"])
+
+        except GradebookError:
+            column = None
+
     entries = []
 
     for submission in world.submissions:
@@ -718,7 +729,36 @@ def run_grade_status(world: World, as_json: bool) -> int:
             and latest[(submission.id, item.id)].status == "needs_human"
         ]
 
-        if not missing and not pending:
+        conflicts = []
+        agrees = 0
+
+        if column is not None:
+            for student in submission.students:
+                value = world.gradebook.value(column.index, student.login)
+
+                if not value:
+                    continue
+
+                cell = Existing(
+                    submission.id, student.login, value, rows[submission.id].scored_points
+                )
+
+                if cell.is_conflict(rules["existing"]):
+                    conflicts.append(cell)
+
+                elif cell.agrees():
+                    agrees += 1
+
+        if conflicts:
+            roster = "conflict"
+
+        elif agrees == len(submission.students):
+            roster = "agrees"
+
+        else:
+            roster = "ungraded"
+
+        if not missing and not pending and roster != "conflict":
             continue
 
         entries.append(
@@ -728,6 +768,11 @@ def run_grade_status(world: World, as_json: bool) -> int:
                 "students": [student.login for student in submission.students],
                 "missing": missing,
                 "needs_human": pending,
+                "roster": roster,
+                "conflicts": [
+                    {"login": cell.login, "roster": cell.value, "ledger": cell.total}
+                    for cell in conflicts
+                ],
                 "scored": len(world.rubric.items) - len(missing) - len(pending),
                 "expected": len(world.rubric.items),
             }
@@ -753,7 +798,8 @@ def run_grade_status(world: World, as_json: bool) -> int:
         print(
             f"{entry['submission']:<12} {entry['scored']}/{entry['expected']} items  "
             f"missing: {', '.join(entry['missing']) or '-'}  "
-            f"needs_human: {', '.join(entry['needs_human']) or '-'}"
+            f"needs_human: {', '.join(entry['needs_human']) or '-'}  "
+            f"roster: {entry['roster']}"
         )
 
     if unmapped:
