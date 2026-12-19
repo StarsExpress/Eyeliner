@@ -128,6 +128,35 @@ assignment waived). It also needs a rationale, and it does not block the export.
 `uncovered` is the third: the work is legible but the rubric does not cover it. Like `excluded` it
 needs a rationale and closes the item without a score; unlike it, the missing thing is the rubric.
 
+## When the rubric changes mid-run
+
+Every record carries the rubric `version` it was scored under and two digests of the item it was
+checked against:
+
+- `shape` is everything that decides which scores exist — points, mode, step, combine, evidence, and
+  the level, checkpoint and band **ids** as well as their points.
+- `text` is everything a person reads — title, prompt, notes, group and the descriptors.
+
+`grade check` treats them differently. A `shape` mismatch is a problem: the recorded score may no
+longer be one this item allows, so `report csv` refuses until it is dealt with. A `text` mismatch is a
+warning: the score still fits, but the words moved under it, so somebody should look.
+
+Two ways out, both a normal write:
+
+```
+eyeliner grade record --submission 1001 --item thesis --points 6 --evidence "p.2" \
+  --rationale "Re-scored against the sharpened band." --resolve
+
+eyeliner grade record --submission 1001 --item thesis \
+  --rationale "Read the new wording; the score stands." --confirm
+```
+
+`--confirm` copies the record it replaces — points, status, deduction, evidence — and marks the new
+line as a confirmation, so a reader can tell "re-scored" from "looked, and kept".
+
+If a `shape` moved while `rubric.version` did not, `grade check` says so by name: an item that changed
+without a bump makes every later reading of the ledger ambiguous.
+
 ## What a record is
 
 ```json

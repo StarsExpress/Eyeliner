@@ -320,6 +320,8 @@ Gradescope-specific format: exports are for the gradebook, the ledger is the rec
 
 1. `eyeliner rubric check` must pass.
 2. Bump `rubric.version`.
-3. Run `eyeliner grade check`. Records written against the old version are not silently
-   re-interpreted: a point value that no longer exists is reported, and a human decides whether to
-   keep, re-score or drop it.
+3. Run `eyeliner grade check`. Every record carries the version and the item's `shape` and `text` as
+   they were when it was scored. A changed `shape` is reported as a problem and stops `report csv`; a
+   changed `text` is a warning. Either is cleared with `grade record --resolve` (a new score) or
+   `--confirm` (the same score, looked at again), so nothing is rewritten and the history stays
+   readable.

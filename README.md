@@ -107,16 +107,16 @@ Python 3.10 or newer. Install the engine, pinned to a tag, so everyone grading a
 version:
 
 ```
-pip install "git+https://github.com/StarsExpress/Eyeliner@v0.4.0"   # or: pip install -e . from a checkout
+pip install "git+https://github.com/StarsExpress/Eyeliner@v0.5.0"   # or: pip install -e . from a checkout
 ```
 
 Put the pinned line in the grading folder's `requirements-dev.txt` so every grader gets the same
 version. In that file the line is written
-`eyeliner @ git+https://github.com/StarsExpress/Eyeliner@v0.4.0`.
+`eyeliner @ git+https://github.com/StarsExpress/Eyeliner@v0.5.0`.
 
 > [!IMPORTANT]
 > The tag must exist where `pip` fetches from, or the install fails with "no matching distribution".
-> Publish it with the release (`git push origin v0.4.0`). This section is the only place that names
+> Publish it with the release (`git push origin v0.5.0`). This section is the only place that names
 > the current tag; other docs point here.
 
 When you release, change the tag here, `__version__` in

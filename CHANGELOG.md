@@ -3,6 +3,22 @@
 Every release is a git tag, and every grading folder pins one. Read the entry for the version you are
 upgrading to before you re-run anything on a folder that already has grades in it.
 
+## 0.5.0
+
+### Added
+
+- **Every record carries the rubric `version` and two digests of the item it was scored against**:
+  `shape` (the scores it allows, including band and checkpoint ids) and `text` (the words it uses).
+- **`grade record --confirm`** keeps the score a record already holds and marks the new line as looked
+  at, so a reader can tell "re-scored" from "looked, and kept".
+- **`report docs` names the version a score was graded under** when it differs from today's rubric.
+
+### Changed
+
+- `grade check` refuses a record whose item's `shape` changed — which also blocks `report csv` — names
+  an item that changed without a `version` bump, and only warns when the wording moved.
+- `--points` is optional when `--confirm` copies the score it keeps.
+
 ## 0.4.0
 
 ### Added

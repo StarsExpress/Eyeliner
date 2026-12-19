@@ -31,6 +31,7 @@ import json
 import math
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 from eyeliner.rubric import Item, Rubric, fmt
 from eyeliner.submissions import Submission
@@ -49,8 +50,48 @@ FIELDS = (
     "at",
     "id",
     "supersedes",
+    "version",
+    "shape",
+    "text",
+    "confirm",
 )
 REQUIRED_FIELDS = ("submission", "item", "status")
+
+
+def _digest(payload: Any) -> str:
+    """A short digest of a JSON-able payload, stable across runs."""
+    material = json.dumps(payload, sort_keys=True, default=str)
+
+    return hashlib.sha256(material.encode("utf-8")).hexdigest()[:12]
+
+
+def item_stamps(item: Item) -> tuple[str, str]:
+    """The two digests a record carries: what the item scores, and what it says.
+
+    `shape` is everything that decides which scores exist. `text` is everything a person reads. A
+    change to the first can invalidate a score; a change to the second only asks for a second look.
+    """
+    shape = {
+        "points": item.points,
+        "mode": item.mode,
+        "step": item.step,
+        "combine": item.combine,
+        "evidence": item.evidence,
+        "levels": sorted(level.points for level in item.levels),
+        "checkpoints": sorted((checkpoint.id, checkpoint.points) for checkpoint in item.checkpoints),
+        "deductions": sorted((band.id, band.points) for band in item.deductions),
+    }
+    text = {
+        "title": item.title,
+        "prompt": item.prompt,
+        "notes": item.notes,
+        "group": item.group,
+        "levels": [level.descriptor for level in item.levels],
+        "checkpoints": [checkpoint.descriptor for checkpoint in item.checkpoints],
+        "deductions": [band.descriptor for band in item.deductions],
+    }
+
+    return _digest(shape), _digest(text)
 
 
 def record_id(submission: str, item: str, at: str, status: str, points: float) -> str:
@@ -77,6 +118,10 @@ class Record:
     at: str = ""
     id: str = ""
     supersedes: str = ""
+    version: str = ""
+    shape: str = ""
+    text: str = ""
+    confirm: bool = False
 
     def as_line(self) -> dict[str, object]:
         return {
@@ -91,6 +136,10 @@ class Record:
             "at": self.at,
             "id": self.id,
             "supersedes": self.supersedes,
+            "version": self.version,
+            "shape": self.shape,
+            "text": self.text,
+            "confirm": self.confirm,
         }
 
 
@@ -180,6 +229,10 @@ def read_ledger(path: Path) -> list[Record]:
                 at=at,
                 id=ident,
                 supersedes=str(data.get("supersedes", "")),
+                version=str(data.get("version", "")),
+                shape=str(data.get("shape", "")),
+                text=str(data.get("text", "")),
+                confirm=bool(data.get("confirm", False)),
             )
         )
 
@@ -241,6 +294,19 @@ def validate(
 
         item = rubric.item(record.item)
 
+        if record.shape and record.shape != item_stamps(item)[0]:
+            if record.version == rubric.version:
+                problems.append(
+                    f"{where}: '{item.id}' changed but rubric.version is still '{rubric.version}'; "
+                    "bump it, then re-score or --confirm"
+                )
+
+            else:
+                problems.append(
+                    f"{where}: scored against a different shape of '{item.id}' "
+                    f"(rubric v{record.version}); re-score or --confirm"
+                )
+
         if record.status == "scored":
             if not item.allows(record.points):
                 problems.append(
@@ -300,6 +366,28 @@ def _check_band(item: Item, record: Record, where: str) -> list[str]:
         ]
 
     return []
+
+
+def drift(records: list[Record], rubric: Rubric) -> list[str]:
+    """Records whose item kept its shape but moved its wording after they were scored."""
+    latest: dict[tuple[str, str], Record] = {}
+
+    for record in records:
+        latest[(record.submission, record.item)] = record
+
+    found = []
+
+    for (submission_id, item_id), record in sorted(latest.items()):
+        if not record.text or not rubric.has_item(item_id):
+            continue
+
+        if record.text != item_stamps(rubric.item(item_id))[1]:
+            found.append(
+                f"{submission_id} / {item_id}: the wording moved since it was scored "
+                f"(rubric v{record.version}); read it again, then --confirm or re-score"
+            )
+
+    return found
 
 
 def totals(

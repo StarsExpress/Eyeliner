@@ -348,6 +348,65 @@ def test_resolve_replaces_a_needs_human(tmp_path: Path) -> None:
     assert thesis[1].status == "scored"
 
 
+def test_confirm_keeps_the_score_it_names(tmp_path: Path) -> None:
+    make_assignment(tmp_path)
+    written = main(
+        [
+            "grade", "record", "--root", str(tmp_path),
+            "--submission", "1001", "--item", "thesis",
+            "--points", "9", "--evidence", "p.1", "--rationale", "first read",
+        ]
+    )
+
+    assert written == 0
+
+    confirmed = main(
+        [
+            "grade", "record", "--root", str(tmp_path),
+            "--submission", "1001", "--item", "thesis",
+            "--rationale", "re-read after the wording changed", "--confirm",
+        ]
+    )
+
+    assert confirmed == 0
+
+    ledger = read_ledger(tmp_path / "grades/scores.jsonl")
+    first, second = ledger
+
+    assert second.points == first.points
+    assert second.status == first.status
+    assert second.confirm
+    assert second.supersedes == first.id
+
+
+def test_confirm_without_a_record_is_refused(tmp_path: Path) -> None:
+    make_assignment(tmp_path)
+
+    code = main(
+        [
+            "grade", "record", "--root", str(tmp_path),
+            "--submission", "1001", "--item", "thesis",
+            "--rationale", "nothing to keep", "--confirm",
+        ]
+    )
+
+    assert code == 1
+
+
+def test_a_points_less_record_needs_confirm(tmp_path: Path) -> None:
+    make_assignment(tmp_path)
+
+    code = main(
+        [
+            "grade", "record", "--root", str(tmp_path),
+            "--submission", "1001", "--item", "thesis",
+            "--evidence", "p.1", "--rationale", "no points given",
+        ]
+    )
+
+    assert code == 2
+
+
 def test_resolve_without_a_record_is_refused(tmp_path: Path) -> None:
     make_assignment(tmp_path)
 

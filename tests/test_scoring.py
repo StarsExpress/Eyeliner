@@ -13,6 +13,8 @@ from eyeliner.scoring import (
     Record,
     ScoringError,
     append_ledger,
+    drift,
+    item_stamps,
     read_ledger,
     summary_line,
     totals,
@@ -133,6 +135,41 @@ def test_uncovered_closes_an_item_without_a_score(tmp_path: Path) -> None:
 
     assert row.uncovered == 1
     assert row.resolved
+
+
+def test_a_shape_change_is_refused(tmp_path: Path) -> None:
+    rubric, submissions = context(tmp_path)
+    record = Record("1001", "thesis", 9, evidence="p.1", version="0", shape="deadbeef", text="x")
+
+    found = validate([record], rubric, submissions, require_all_items=False)
+
+    assert any("different shape" in problem for problem in found)
+
+
+def test_a_shape_change_under_the_same_version_names_the_bump(tmp_path: Path) -> None:
+    rubric, submissions = context(tmp_path)
+    record = Record("1001", "thesis", 9, evidence="p.1", version=rubric.version, shape="dead", text="x")
+
+    found = validate([record], rubric, submissions, require_all_items=False)
+
+    assert any("bump it" in problem for problem in found)
+
+
+def test_a_wording_change_is_reported_but_not_refused(tmp_path: Path) -> None:
+    rubric, submissions = context(tmp_path)
+    shape, _ = item_stamps(rubric.item("thesis"))
+    record = Record("1001", "thesis", 9, evidence="p.1", version="1", shape=shape, text="old")
+
+    assert validate([record], rubric, submissions, require_all_items=False) == []
+    assert any("wording moved" in line for line in drift([record], rubric))
+
+
+def test_a_record_without_stamps_is_never_called_stale(tmp_path: Path) -> None:
+    rubric, submissions = context(tmp_path)
+    record = Record("1001", "thesis", 9, evidence="p.1")
+
+    assert validate([record], rubric, submissions, require_all_items=False) == []
+    assert drift([record], rubric) == []
 
 
 def test_an_unmapped_submission_is_refused(tmp_path: Path) -> None:
