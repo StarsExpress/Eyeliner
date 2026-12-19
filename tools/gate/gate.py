@@ -1,6 +1,6 @@
 """The repository gate: a fast check after a write, and the full check on Stop.
 
-Dev-only. The wheel carries `src/eyeliner/` and nothing from `tools/`, `runbook/` or `hooks/`. This
+Dev-only. The wheel carries `src/eyeliner/` and nothing from `tools/`, `runbook/` or `.claude/`. This
 file decides what a hook does with a failed gate: mid-turn it reports without blocking, on Stop it
 blocks once per distinct failure and then warns, because a file the agent cannot fix must not trap the
 session.
