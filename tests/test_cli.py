@@ -538,6 +538,52 @@ def test_an_agreeing_cell_leaves_the_queue_empty(tmp_path: Path, capsys) -> None
     }
 
 
+def test_a_report_is_written_even_when_the_roster_already_agrees(tmp_path: Path) -> None:
+    make_assignment(
+        tmp_path,
+        gradebook=GRADEBOOK.replace(
+            '"Zhang, Alice",101,alice,Section A,,', '"Zhang, Alice",101,alice,Section A,,28'
+        ),
+    )
+    full_ledger(tmp_path)
+
+    assert main(["report", "docs", "--root", str(tmp_path)]) == 0
+
+    assert (tmp_path / "grades/reports/alice/grade_report.md").is_file()
+
+
+def test_a_report_is_written_for_a_conflicting_cell_too(tmp_path: Path) -> None:
+    make_assignment(
+        tmp_path,
+        gradebook=GRADEBOOK.replace(
+            '"Zhang, Alice",101,alice,Section A,,', '"Zhang, Alice",101,alice,Section A,,85'
+        ),
+    )
+    full_ledger(tmp_path)
+
+    assert main(["report", "docs", "--root", str(tmp_path)]) == 0
+
+    assert (tmp_path / "grades/reports/alice/grade_report.md").is_file()
+
+
+def test_a_mixed_group_is_agrees_when_one_member_holds_the_total(tmp_path: Path, capsys) -> None:
+    make_assignment(
+        tmp_path,
+        gradebook=GRADEBOOK.replace(
+            '"Zhang, Alice",101,alice,Section A,,', '"Zhang, Alice",101,alice,Section A,,28'
+        ),
+    )
+    full_ledger(tmp_path)
+
+    assert main(["grade", "status", "--root", str(tmp_path), "--json"]) == 0
+
+    assert json.loads(capsys.readouterr().out) == {
+        "complete": True,
+        "submissions": [],
+        "unmapped": [],
+    }
+
+
 def test_status_is_empty_when_nothing_is_open(tmp_path: Path, capsys) -> None:
     make_assignment(tmp_path)
     full_ledger(tmp_path)

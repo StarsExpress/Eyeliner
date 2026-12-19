@@ -752,7 +752,7 @@ def run_grade_status(world: World, as_json: bool) -> int:
         if conflicts:
             roster = "conflict"
 
-        elif agrees == len(submission.students):
+        elif agrees:
             roster = "agrees"
 
         else:
