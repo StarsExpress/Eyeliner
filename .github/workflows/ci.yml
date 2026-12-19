@@ -2,8 +2,11 @@ name: checks
 
 on:
   push:
-    branches: [main]
+    branches: [ main ]
   pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
 
 jobs:
   # Eyeliner itself runs on Python 3.10, so the tests and the style gate run on every supported

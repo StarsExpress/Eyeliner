@@ -58,6 +58,8 @@ the mistake.
 - Never write a score the item does not allow; never average two levels.
 - Never write a zero for a page you could not read. Use `--status needs_human` with a reason that tells
   a human exactly what to open.
+- A `needs_human` stays a question until a human answers it; close it with `grade record --resolve`,
+  never by rewriting the ledger.
 - Never guess a student when a name matches more than one person.
 - Never edit `grades/scores.jsonl` or `roster/mapping.csv` by hand instead of using the commands.
 - Never grade one submission by comparing it to another.

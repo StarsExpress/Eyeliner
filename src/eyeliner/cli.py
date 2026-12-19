@@ -59,6 +59,7 @@ from eyeliner.scoring import (
     ScoringError,
     append_ledger,
     read_ledger,
+    record_id,
     summary_line,
     totals,
     validate,
@@ -509,16 +510,38 @@ def run_grade_record(world: World, arguments: argparse.Namespace) -> int:
     except ScoringError as error:
         return _fail(str(error))
 
-    if any(
-        record.submission == arguments.submission and record.item == arguments.item
+    previous = [
+        record
         for record in existing
-    ):
+        if record.submission == arguments.submission and record.item == arguments.item
+    ]
+
+    if previous and not arguments.resolve:
         return _fail(
-            f"{arguments.submission} / {arguments.item}: already has a record; "
-            "use `grade check` to see it, and edit the ledger deliberately rather than appending",
+            f"{arguments.submission} / {arguments.item}: already has a record; pass --resolve to "
+            "replace it, or run `grade check` to see it",
             1,
         )
 
+    supersedes = ""
+
+    if arguments.resolve:
+        if not previous:
+            return _fail(
+                f"{arguments.submission} / {arguments.item}: nothing to resolve; record it first",
+                1,
+            )
+
+        if not previous[-1].id:
+            return _fail(
+                f"{arguments.submission} / {arguments.item}: the record it would replace has no id, "
+                "so it cannot be superseded; write that one line by hand, once, and say why",
+                1,
+            )
+
+        supersedes = previous[-1].id
+
+    at = datetime.now().astimezone().isoformat(timespec="seconds")
     record = Record(
         submission=arguments.submission,
         item=arguments.item,
@@ -528,16 +551,23 @@ def run_grade_record(world: World, arguments: argparse.Namespace) -> int:
         rationale=arguments.rationale or "",
         deduction=arguments.deduction or "",
         grader=arguments.grader,
-        at=datetime.now().astimezone().isoformat(timespec="seconds"),
+        at=at,
+        id=record_id(arguments.submission, arguments.item, at, arguments.status, arguments.points),
+        supersedes=supersedes,
     )
     grading = world.policy.section("grading")
-    found = validate(
-        [record],
-        world.rubric,
-        world.submissions,
-        require_evidence=grading["require_evidence"],
-        require_all_items=False,
-    )
+    where = f"{record.submission} / {record.item}:"
+    found = [
+        problem
+        for problem in validate(
+            [*existing, record],
+            world.rubric,
+            world.submissions,
+            require_evidence=grading["require_evidence"],
+            require_all_items=False,
+        )
+        if problem.startswith(where)
+    ]
 
     if found:
         print(f"{PREFIX} refused, nothing was written:", file=sys.stderr)
@@ -834,6 +864,11 @@ def build_parser() -> argparse.ArgumentParser:
     record.add_argument("--rationale", default="", help="why this score, in one sentence")
     record.add_argument("--deduction", default="", help="the severity band applied, if any")
     record.add_argument("--grader", default="eyeliner/agent", help="who scored it")
+    record.add_argument(
+        "--resolve",
+        action="store_true",
+        help="replace the record this submission and item already has, keeping the history",
+    )
 
     check = grade_actions.add_parser("check", help="validate the ledger against the rubric")
     check.add_argument("--root", **root)

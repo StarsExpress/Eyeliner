@@ -107,16 +107,16 @@ Python 3.10 or newer. Install the engine, pinned to a tag, so everyone grading a
 version:
 
 ```
-pip install "git+https://github.com/StarsExpress/Eyeliner@v0.3.0"   # or: pip install -e . from a checkout
+pip install "git+https://github.com/StarsExpress/Eyeliner@v0.4.0"   # or: pip install -e . from a checkout
 ```
 
 Put the pinned line in the grading folder's `requirements-dev.txt` so every grader gets the same
 version. In that file the line is written
-`eyeliner @ git+https://github.com/StarsExpress/Eyeliner@v0.3.0`.
+`eyeliner @ git+https://github.com/StarsExpress/Eyeliner@v0.4.0`.
 
 > [!IMPORTANT]
 > The tag must exist where `pip` fetches from, or the install fails with "no matching distribution".
-> Publish it with the release (`git push origin v0.3.0`). This section is the only place that names
+> Publish it with the release (`git push origin v0.4.0`). This section is the only place that names
 > the current tag; other docs point here.
 
 When you release, change the tag here, `__version__` in
@@ -324,7 +324,8 @@ Canvas id is written into this repo; that is why the examples use `alice`, `bob`
 > The engine does not read PDFs. Page images, OCR and "who is on the cover page" are the agent's job;
 > the engine's job is to refuse a score that is not evidence-backed and a mapping that is ambiguous.
 
-- `needs_human` is counted, not routed. Nothing yet assigns it to a grader or tracks it to zero.
+- `needs_human` is counted and closes with `grade record --resolve`, but it is not routed: nothing
+  assigns it to a person or tracks it to zero.
 - A group has one score. Individual adjustments inside a group are not modelled.
 - The engine never creates a column. Canvas imports match on the assignment id in the header, so the
   assignment must already exist in Canvas and be in the exported CSV.
