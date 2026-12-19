@@ -304,6 +304,11 @@ should read `[tool.blusher]` rather than apply a width of its own.
 Contour needs Python 3.11 or newer; on 3.10 the tests and Blusher still run, and only `contour check`
 is skipped.
 
+The maintainer's pages are in [`runbook/`](runbook/README.md): the invariants, the commands and the
+release steps. [`tools/gate/`](tools/gate/README.md) turns the three gates into two hooks — a fast
+check after a write, and the full check on Stop — for Claude Code (`.claude/settings.json`) and for
+DeepSeek Harness (`python3 tools/gate/install.py`).
+
 Every student in the examples, fixtures and tests is invented. No real login, name, section or
 Canvas id is written into this repo; that is why the examples use `alice`, `bob`, `carol` and
 `dave`.
