@@ -1,69 +1,70 @@
 # Assignment folder layout
 
-The exact tree a TA creates at an assignment's root before an agent can grade it unattended, and which of it `init` should build.
+The exact tree a TA creates at an assignment's root, and which parts `init` checks or builds.
 
 ## Situation
 
-`AGENTS.md` tells an agent what to run, and the rubric tells it what a score is, but neither says who put
-the folder there. Today a TA assembles it by hand: the Canvas export, the PDFs, `init`'s four files, and
-a rubric. Every one of those has a prerequisite the next command fails on, so the order matters and
-nothing states it.
+`AGENTS.md` tells an agent what to run, and the rubric says what a score is, but neither says who put the
+folder there. A TA assembles it by hand, and every command fails on a prerequisite the previous one
+should have named.
+
+## The tree
+
+One folder per assignment (assignments differ in points, so nothing is shared at course level):
+
+```
+assignment/
+├── AGENTS.md               the protocol pointer
+├── mapping.csv             submission,login — written while reading cover pages
+├── .eyeliner/              eyeliner.toml, rubric.toml, AGENTS.md
+├── submissions/            one PDF per hand-in, named by its submission id
+├── roster/
+│   └── roster.csv          the Canvas export: three header rows, one assignment column
+└── grades/
+    ├── grades.csv          the same table with that column filled
+    ├── scores.jsonl        the ledger
+    └── reports/<login>/    one grading report per student
+```
+
+`roster/roster.csv` carries the export's own headers — `Student,ID,SIS Login ID,Section`, then the
+assignment column naming its Canvas id, then a `Points Possible` row — so the engine reads it exactly as
+it reads today's `grades.csv`. The worked example is `runbook/discussions/example_roster.csv`.
 
 ## What exists today
 
-The documented tree (README, `AGENTS.md`) is:
+`init` writes `.eyeliner/{eyeliner.toml,rubric.toml,AGENTS.md}`, `mapping.csv` and `AGENTS.md`. It
+creates neither `submissions/` nor a `roster/` nor `grades/`. The policy still calls the input
+`grades.csv` at the root, and `report csv` writes `grades.filled.csv` beside it.
 
-```
-grading-folder/
-├── AGENTS.md               the protocol pointer
-├── README.md               the same story for a human
-├── grades.csv              the Canvas export
-├── submissions/            one PDF per hand-in
-├── mapping.csv             submission,login
-├── .eyeliner/              eyeliner.toml, rubric.toml, AGENTS.md
-└── grades/                 the ledger, the reports, the filled copy
-```
+## Decisions so far
 
-What `eyeliner init` actually writes: `.eyeliner/eyeliner.toml`, `.eyeliner/rubric.toml`,
-`.eyeliner/AGENTS.md`, `mapping.csv`, `AGENTS.md`. It creates **no `submissions/`**, **no `grades/`**,
-and no `README.md`.
+- **One folder per assignment.**
+- `init` checks the root for `submissions/`, `roster/` and `grades/` rather than assuming them.
+- `roster/roster.csv` is the input; `grades/grades.csv` is the output. The engine fills the roster's one
+  assignment column; it does not create rows or columns.
 
-What happens on a fresh folder: `submissions check` stops on `cannot read the gradebook ... grades.csv`
-before it ever looks for `submissions/`, because the export is missing too. The first failure names one
-of three prerequisites, chosen by argument order rather than by what the TA is most likely missing.
+## What that changes in the engine
 
-## The gap
+1. `[gradebook] path` defaults to `roster/roster.csv` instead of `grades.csv`.
+2. `[report] out` defaults to `grades/grades.csv` instead of `grades.filled.csv`.
+3. `--in-place` and its `.bak` lose their meaning: the output no longer sits on top of the input, so
+   there is nothing to overwrite. Either drop the flag or redefine it as "write into `roster/`", which
+   nothing should do.
+4. `grades/` now holds the ledger, the reports and the output, so one ignored directory covers all the
+   student data.
+5. A folder built by 0.2.0 has `grades.csv` at the root. A 0.3.0 engine either falls back to it or stops
+   with a message pointing at the new path.
 
-1. `submissions/` is a documented input that nothing creates; the TA must `mkdir`.
-2. `grades/` is created lazily by `grade record` and `report docs`, so it does not appear until the
-   first score — harmless, but it means the documented tree never matches the real one at rest.
-3. `README.md` in the grading folder is in the diagram and is never written.
-4. There is no copyable example folder in this repository, so "what should this look like" is answered
-   by prose only.
-5. Nothing states the order: export first, then PDFs, then `init`, then the rubric.
+## Open questions
 
-## Questions for the owner
-
-1. One folder per assignment, or one folder per course with a shared `.eyeliner/` of defaults and one
-   subfolder per assignment? The policy reader already walks upward and lets the nearest file win key by
-   key, so both work; the second needs the rubric path to stay relative to each assignment.
-2. Should `init` create `submissions/` and `grades/` empty (with a `.gitkeep`, since the TA's folder is
-   often a git checkout), and should it refuse to run when `grades.csv` is absent, naming all three
-   prerequisites at once instead of failing one at a time?
-3. Should `init` also write the grading folder's `README.md` — the human half of the pointer — or is
-   `AGENTS.md` alone enough?
-4. Submission names: numeric ids (`1001.pdf`), or the id the export already carries? The stem is the
-   ledger key and the mapping key, so it must be stable before grading starts and never renamed after.
-5. Does `submissions/` ever nest (per section, per week)? `scan()` reads one level today; nesting would
-   need a rule for the submission id.
-6. Is a committed `examples/grading-folder/` worth carrying — fake `grades.csv`, fake `mapping.csv`, a
-   two-item rubric, and a placeholder where a PDF would go — so a TA can copy the shape instead of
-   reading it?
-
-## Leaning
-
-**Per assignment, with `init` building the whole tree and refusing early.** The TA's first command
-should either work or list everything missing in one message; discovering prerequisites one `exit 2` at
-a time is the failure mode this tool exists to remove. An `examples/grading-folder/` pays for itself the
-first time someone asks "what does it look like", and it doubles as the fixture the tests already build
-by hand.
+1. Does `init` **create** the three directories when they are missing, or **refuse** and tell the TA to
+   make them? (Creating them means a fresh folder passes `init` but still has no roster.)
+2. Is the input always `roster/roster.csv` by name, or "the one CSV in `roster/`"? The name in the tree
+   says the first; the loader could accept the second and refuse on two.
+3. Should a `roster.csv` with exactly one assignment column make that column the default, so a TA does
+   not also have to set `gradebook.column`? Today the column is required.
+4. Do we keep a fallback for a 0.2.0 folder whose input is `grades.csv` at the root?
+5. The example roster's header is course-flavoured (`Assignment 3 Written (2680158)`, 55 points). If it
+   ships as the example, should it become the same fake assignment the rest of the repo uses
+   (`Essay 1 Written (1234568)`, 40 points)?
+6. Does `submissions/` ever nest, and does `mapping.csv` stay at the root or move beside the PDFs?
