@@ -5,6 +5,7 @@
 | Command | Why this one |
 |---|---|
 | `python -m pytest -q` | the suite |
+| `eyeliner rubric add-item --from block.toml` | appends one item, and writes only if the whole file still validates |
 | `contour check` | the policy file parses and its values are legal |
 | `contour check --branch <name>` | before pushing a branch |
 | `contour check --message <file> --as commit` | before committing, when the message was written by hand |

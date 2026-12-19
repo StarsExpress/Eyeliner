@@ -31,6 +31,47 @@ pytest -q            # the suite
 `tools/gate/gate.py` runs the same three, and the hooks run it after a write and on Stop. A change is
 done when all three pass and the page that describes it is updated in the same change.
 
+## The Two Phases
+
+Work moves in one direction, and a plan file exists only while its work does.
+
+```text
+discussions/<TOPIC>.md  ->  next_steps/<TOPIC>.md  ->  code + tests + runbook  ->  delete the file
+    talk it through          the owner names it         the change lands            the owner confirms
+```
+
+- **Discuss first.** A `discussions/` file is one open topic: what is being weighed, what each option
+  costs, and what the session leans toward. Nothing there is decided, so **never act on it**.
+- **Decide, then move the file.** When the owner decides, `mv` the same file into `next_steps/`,
+  keeping its name. What it records is now the work order.
+- **Execute only what is named.** Work on the file in `next_steps/` the owner names, and nothing else.
+  A session that finds two plausible plans asks; it does not pick.
+- **Delete after the owner confirms.** When the owner says the work is done, delete the plan file in
+  that same turn. Do not archive it, do not mark it done, do not leave a summary behind: a plan that
+  survives its work is a lie about what is next.
+- **Keep the plan current.** If a decision replaces earlier text, rewrite or delete that text in
+  place. Revision notes stacked on top of old text are how a plan stops being true.
+
+A file in either folder opens the same way, so the folder can be skimmed with `head -n 3`:
+
+```text
+line 1: # Title
+line 2: (blank)
+line 3: one-line summary: what it is and where it stands
+```
+
+`tests/test_runbook.py` fails the gate when a file in either folder breaks that shape.
+
+## What Is In This Folder
+
+| File | What it holds |
+|---|---|
+| `README.md` | this map, and the two-phase rule |
+| `INVARIANTS.md` | the working rules, then the rules that must stay true and what enforces each |
+| `COMMANDS.md` | every command worth running, with the reason it is the one to run |
+| `discussions/` | the phase before a decision: one file per open topic, never acted on |
+| `next_steps/` | the phase after it: one file per decided item, executed only when the owner names it |
+
 ## Keeping This Folder Healthy
 
 - A rule that must stay true gets a row in `INVARIANTS.md`, and the enforcement column says what

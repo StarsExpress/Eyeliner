@@ -106,16 +106,16 @@ Python 3.10 or newer. Install the engine, pinned to a tag, so everyone grading a
 version:
 
 ```
-pip install "git+https://github.com/StarsExpress/Eyeliner@v0.1.0"   # or: pip install -e . from a checkout
+pip install "git+https://github.com/StarsExpress/Eyeliner@v0.2.0"   # or: pip install -e . from a checkout
 ```
 
 Put the pinned line in the grading folder's `requirements-dev.txt` so every grader gets the same
 version. In that file the line is written
-`eyeliner @ git+https://github.com/StarsExpress/Eyeliner@v0.1.0`.
+`eyeliner @ git+https://github.com/StarsExpress/Eyeliner@v0.2.0`.
 
 > [!IMPORTANT]
 > The tag must exist where `pip` fetches from, or the install fails with "no matching distribution".
-> Publish it with the release (`git push origin v0.1.0`). This section is the only place that names
+> Publish it with the release (`git push origin v0.2.0`). This section is the only place that names
 > the current tag; other docs point here.
 
 When you release, change the tag here, `__version__` in
@@ -206,6 +206,11 @@ descriptor = "Clear, specific thesis that answers the prompt."
 `checkpoints` makes an item the sum of its parts, `deductions` is the table of severity bands,
 `binary` is full or zero, and `range` is a step. `group` makes `rubric show` print one section
 per question.
+
+`eyeliner init` writes one grouped example: `Q1` with `q1-1` and `q1-2`, each a two-band deduction
+table, adding up to the total you pass. Copy the pair for the rest, or append one at a time with
+`eyeliner rubric add-item --from block.toml`, which writes only when the file still adds up.
+`--template single` keeps the one-item scaffold for an assignment with a single gradable thing.
 
 > [!NOTE]
 > The total is per assignment. `rubric.total_points` is this assignment's number, and every command

@@ -29,6 +29,9 @@ points at. Add a date only when a decision replaces an earlier one. Do not recor
 | The protocol lives in `.eyeliner/AGENTS.md` and the root `AGENTS.md` is only a pointer | Agents look at the root first, but two full copies drift. One canonical file next to the policy, one stable pointer. | `AGENTS.md` |
 | Rubric item ids are slugs and must never be renamed | Every ledger record keys on the id. A rename orphans scores rather than moving them, and the validator will report the orphan instead of guessing. | `docs/RUBRIC-FORMAT.md` |
 | An unknown key anywhere in a policy is fatal | A misspelled `feedback_dir` that is silently ignored is a setting the author believes is in force. Refusing is the only honest answer. | `docs/POLICY.md` |
+| The scaffold is two half items in one group, not one whole item | A single item worth the whole total teaches a shape no exam uses; two items show what to copy without asking how many questions the exam has. | `docs/RUBRIC-FORMAT.md` |
+| The scaffold stops at `missing` and `correct` | The five-band vocabulary is one course's wording. Shipping it would bake a rubric language into the engine, so the user adds the bands their rubric actually has. | `docs/RUBRIC-FORMAT.md` |
+| `rubric add-item` writes nothing when the file no longer adds up | A rubric whose items and total disagree makes every grade wrong in the same way; `--total` is the deliberate way to accept a new total, and a refusal is the cheap one. | `docs/RUBRIC-FORMAT.md`, `tests/test_cli.py` |
 
 ## 2. Rejected approaches (do not reopen without a new reason)
 
@@ -63,6 +66,9 @@ points at. Add a date only when a decision replaces an earlier one. Do not recor
 
 ## 3. Process conventions
 
+- Work moves in one direction: a plan file lives in `runbook/discussions/` before the decision, moves
+  to `runbook/next_steps/` after it, and is deleted when the owner confirms the work landed. A plan
+  that survives its work is a lie about what is next.
 - Exit codes: `0` clean, `1` the check ran and found something, `2` the command could not start (bad
   policy, bad gradebook, bad column), `3` only `canvas send` (could not run). `1` and `2` never mean
   clean, and no command turns one into the other.

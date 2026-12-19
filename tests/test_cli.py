@@ -6,6 +6,7 @@ from pathlib import Path
 
 from eyeliner.cli import main
 from eyeliner.gradebook import load_gradebook
+from eyeliner.rubric import load_rubric
 from helpers import (
     GRADEBOOK,
     POLICY,
@@ -31,6 +32,98 @@ def test_init_takes_the_assignments_own_total(tmp_path: Path) -> None:
     assert "total_points = 40" in text
     assert "__TOTAL__" not in text
     assert main(["rubric", "check", "--root", str(tmp_path)]) == 0
+
+
+RUBRIC_ITEM_BLOCK = """
+[[items]]
+id = "q9-1"
+group = "Q9"
+title = "Q9.1"
+points = 4
+mode = "deductions"
+evidence = "page"
+
+[[items.deductions]]
+id = "missing"
+points = 4
+descriptor = "Missing."
+
+[[items.deductions]]
+id = "correct"
+points = 0
+descriptor = "Correct"
+"""
+
+
+def test_init_writes_a_grouped_example(tmp_path: Path) -> None:
+    assert main(["init", "--root", str(tmp_path), "--total", "40"]) == 0
+
+    rubric = load_rubric(tmp_path / ".eyeliner/rubric.toml")
+
+    assert [item.id for item in rubric.items] == ["q1-1", "q1-2"]
+    assert {item.group for item in rubric.items} == {"Q1"}
+    assert [item.points for item in rubric.items] == [20, 20]
+    assert {item.mode for item in rubric.items} == {"deductions"}
+
+
+def test_init_can_write_the_single_template(tmp_path: Path) -> None:
+    assert main(["init", "--root", str(tmp_path), "--total", "10", "--template", "single"]) == 0
+
+    rubric = load_rubric(tmp_path / ".eyeliner/rubric.toml")
+
+    assert len(rubric.items) == 1
+    assert rubric.items[0].mode == "levels"
+    assert rubric.items[0].points == 10
+
+
+def test_add_item_appends_a_block_with_a_new_total(tmp_path: Path) -> None:
+    make_assignment(tmp_path)
+    block = write(tmp_path, "block.toml", RUBRIC_ITEM_BLOCK)
+    arguments = ["rubric", "add-item", "--root", str(tmp_path), "--from", str(block)]
+
+    assert main([*arguments, "--total", "44"]) == 0
+
+    rubric = load_rubric(tmp_path / ".eyeliner/rubric.toml")
+
+    assert len(rubric.items) == 6
+    assert rubric.item("q9-1").points == 4
+    assert rubric.total_points == 44
+
+
+def test_add_item_refuses_when_the_total_no_longer_matches(tmp_path: Path, capsys) -> None:
+    make_assignment(tmp_path)
+    block = write(tmp_path, "block.toml", RUBRIC_ITEM_BLOCK)
+    before = (tmp_path / ".eyeliner/rubric.toml").read_text(encoding="utf-8")
+
+    assert main(["rubric", "add-item", "--root", str(tmp_path), "--from", str(block)]) == 1
+    assert "refused, nothing was written" in capsys.readouterr().err
+    assert (tmp_path / ".eyeliner/rubric.toml").read_text(encoding="utf-8") == before
+
+
+def test_add_item_refuses_a_block_that_is_not_an_item(tmp_path: Path, capsys) -> None:
+    make_assignment(tmp_path)
+    block = write(
+        tmp_path,
+        "block.toml",
+        '[[items.deductions]]\nid = "extra"\npoints = 1\ndescriptor = "Extra."\n',
+    )
+    before = (tmp_path / ".eyeliner/rubric.toml").read_text(encoding="utf-8")
+
+    assert main(["rubric", "add-item", "--root", str(tmp_path), "--from", str(block)]) == 2
+
+    assert "must start with [[items]]" in capsys.readouterr().err
+    assert (tmp_path / ".eyeliner/rubric.toml").read_text(encoding="utf-8") == before
+
+
+def test_add_item_refuses_an_empty_block(tmp_path: Path, capsys) -> None:
+    make_assignment(tmp_path)
+    block = write(tmp_path, "block.toml", "   \n\n")
+    before = (tmp_path / ".eyeliner/rubric.toml").read_text(encoding="utf-8")
+
+    assert main(["rubric", "add-item", "--root", str(tmp_path), "--from", str(block)]) == 2
+
+    assert "empty" in capsys.readouterr().err
+    assert (tmp_path / ".eyeliner/rubric.toml").read_text(encoding="utf-8") == before
 
 
 def test_the_scaffold_is_refused_until_a_total_is_set(tmp_path: Path, capsys) -> None:
