@@ -66,6 +66,10 @@ If it cannot answer both, it cannot grade this assignment: the engine never read
 the only thing that does. A harness that can only see page images still works — it is just slower — and
 one that cannot open the file at all cannot grade at all.
 
+The engine ships no PDF library, so a harness that has none needs one installed **on its side** — a
+renderer such as PyMuPDF is the usual answer, and it belongs in the agent's environment, not in this
+package.
+
 Then say one sentence:
 
 > Grade the submissions in `submissions/` against `.eyeliner/rubric.toml`.

@@ -190,6 +190,10 @@ Accepts `0, 1, 2, 3, 4`. Checked: `points` is a whole number of steps. Use it fo
 genuinely continuous things (presentation, length, citation count) and never as an escape hatch for
 an item you did not finish describing.
 
+If an item needs judgement — "is this argument well made?" — write `levels` with a descriptor per score,
+even if that is only three levels. A `range` item with no descriptors leaves the grader to invent its
+own thresholds, and two graders (or one grader on two days) will invent different ones.
+
 ## Grouping a multi-question exam
 
 `group` is a display label, not a key: items that share one are rendered under a single heading, and

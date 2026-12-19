@@ -524,8 +524,12 @@ def run_grade_record(world: World, arguments: argparse.Namespace) -> int:
 
     if previous and not replacing:
         return _fail(
-            f"{arguments.submission} / {arguments.item}: already has a record; pass --resolve to "
-            "re-score it or --confirm to keep it, or run `grade check` to see it",
+            f"{arguments.submission} / {arguments.item}: already has a record.\n"
+            f"  re-score it: eyeliner grade record --submission {arguments.submission} "
+            f"--item {arguments.item} --points N --evidence \"...\" --rationale \"...\" --resolve\n"
+            f"  keep it:     eyeliner grade record --submission {arguments.submission} "
+            f"--item {arguments.item} --rationale \"...\" --confirm\n"
+            "  or run `grade check` to see the record it has",
             1,
         )
 
