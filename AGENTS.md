@@ -69,7 +69,9 @@ When the printed number differs, cite the file's index and mention the other —
    keeps that cell and names it.
 5. **Export.** `eyeliner report csv --column "<the column>"` writes the filled gradebook;
    `eyeliner report docs` (same `--column` when the policy names none) writes one report per student;
-   `eyeliner canvas send` is a dry run that shows who would receive which report.
+   `eyeliner canvas send --regenerate` is a dry run that shows who would receive which report.
+   `canvas send` has no default: `--regenerate` rebuilds the reports, `--no-regenerate` attaches the
+   files already on disk. Use the second only when a person says they post-processed them.
 
 ## Hard rules
 
@@ -83,7 +85,7 @@ When the printed number differs, cite the file's index and mention the other —
 - Never guess a student when a name matches more than one person.
 - Never edit `grades/scores.jsonl` or `roster/mapping.csv` by hand instead of using the commands.
 - Never grade one submission by comparing it to another.
-- Never run `canvas send --execute` unless the human asked for it.
+- Never add `--execute` to `canvas send` unless the human asked for it.
 - Never attach reports to Canvas before `grade check` is clean.
 
 ## When something is missing

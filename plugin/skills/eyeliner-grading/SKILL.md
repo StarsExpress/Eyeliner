@@ -109,17 +109,20 @@ eyeliner grade check         # must exit 0
 eyeliner grade summary       # read the totals and the members of each PDF
 eyeliner report docs         # one grading report per student, with the reason for every item
 eyeliner report csv --column "Essay 1 Written"
-eyeliner canvas send         # dry run: who would receive which report
+eyeliner canvas send --regenerate  # dry run: who would receive which report
 ```
 
 `grade check` must be clean. A `needs_human` is not something to fix by changing the score: leave it
 and tell the human which PDF and which item. `report csv` refuses to run while anything is unfinished;
 once it runs, say which file it wrote and how many students were scored, kept and left blank.
 
+`canvas send` requires `--regenerate` or `--no-regenerate`; use `--no-regenerate` only when the human
+says the reports were post-processed.
+
 If `grade status` calls a submission `preexisting`, leave it alone: the roster already holds a score
 and the ledger has no record. The export keeps that cell and names it; do not grade it again.
 
-Do not run `canvas send --execute` unless a human explicitly asks: it posts a comment with the
+Do not add `--execute` unless a human explicitly asks: it posts a comment with the
 report on every student's Canvas submission.
 
 ## Hard rules
@@ -132,4 +135,4 @@ report on every student's Canvas submission.
 - Never skip an item because it is hard to find; that is `needs_human`.
 - Never mention a student's name inside a rationale; refer to the page, not the person.
 - Never overwrite `roster/roster.csv` without being asked.
-- Never post to Canvas (`canvas send --execute`) without being asked.
+- Never add `--execute` to `canvas send` without being asked.

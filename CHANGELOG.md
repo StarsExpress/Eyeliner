@@ -3,6 +3,19 @@
 Every release is a git tag, and every grading folder pins one. Read the entry for the version you are
 upgrading to before you re-run anything on a folder that already has grades in it.
 
+## 0.12.1
+
+### Added
+
+- `canvas send --no-regenerate` attaches the report files already in `grades/reports/`, so a
+  post-processing step is not overwritten by the send.
+
+### Changed
+
+- **`canvas send` now requires `--regenerate` or `--no-regenerate`.** `--regenerate` rebuilds the
+  reports from the ledger; `--no-regenerate` uses the files on disk. There is no default, so a send
+  always says which one it is.
+
 ## 0.12.0
 
 ### Added

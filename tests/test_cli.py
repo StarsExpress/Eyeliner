@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
+
 from eyeliner.cli import main
 from eyeliner.gradebook import load_gradebook
 from eyeliner.rubric import load_rubric
@@ -1004,7 +1006,7 @@ def test_canvas_send_renders_the_policy_template(tmp_path: Path) -> None:
         "# $student_name\n\n_Custom page._\n\n$total / $max_points\n\n$items_table\n\n$items_details\n",
     )
 
-    assert main(["canvas", "send", "--root", str(tmp_path)]) == 0
+    assert main(["canvas", "send", "--regenerate", "--root", str(tmp_path)]) == 0
 
     text = (tmp_path / "grades/reports/alice/grade_report.md").read_text()
 
@@ -1019,6 +1021,19 @@ def test_submissions_check_names_a_preexisting_score(tmp_path: Path, capsys) -> 
     assert main(["submissions", "check", "--root", str(tmp_path)]) == 0
 
     assert "1001 (alice 85; bob blank) already in the roster" in capsys.readouterr().out
+
+
+def test_canvas_send_requires_a_regenerate_choice(tmp_path: Path) -> None:
+    make_assignment(
+        tmp_path,
+        policy=POLICY + '\n[canvas]\nbase_url = "https://example.invalid"\n',
+    )
+    full_ledger(tmp_path)
+
+    with pytest.raises(SystemExit) as error:
+        main(["canvas", "send", "--root", str(tmp_path)])
+
+    assert error.value.code == 2
 
 
 def test_canvas_send_no_regenerate_preserves_existing_reports(tmp_path: Path) -> None:
@@ -1046,7 +1061,7 @@ def test_canvas_send_can_attach_only_markdown(tmp_path: Path) -> None:
     )
     full_ledger(tmp_path)
 
-    assert main(["canvas", "send", "--root", str(tmp_path), "--format", "md"]) == 0
+    assert main(["canvas", "send", "--regenerate", "--root", str(tmp_path), "--format", "md"]) == 0
 
     assert (tmp_path / "grades/reports/alice/grade_report.md").is_file()
     assert not (tmp_path / "grades/reports/alice/grade_report.json").exists()
@@ -1059,7 +1074,7 @@ def test_canvas_send_can_attach_only_json(tmp_path: Path) -> None:
     )
     full_ledger(tmp_path)
 
-    assert main(["canvas", "send", "--root", str(tmp_path), "--format", "json"]) == 0
+    assert main(["canvas", "send", "--regenerate", "--root", str(tmp_path), "--format", "json"]) == 0
 
     assert not (tmp_path / "grades/reports/alice/grade_report.md").exists()
     assert (tmp_path / "grades/reports/alice/grade_report.json").is_file()
@@ -1073,7 +1088,7 @@ def test_canvas_send_leaves_a_preexisting_submission_alone(tmp_path: Path, capsy
     )
     second_submission_ledger(tmp_path)
 
-    assert main(["canvas", "send", "--root", str(tmp_path)]) == 0
+    assert main(["canvas", "send", "--regenerate", "--root", str(tmp_path)]) == 0
 
     out = capsys.readouterr().out
 
@@ -1097,7 +1112,7 @@ def test_canvas_send_only_a_kept_student_sends_nothing(tmp_path: Path, capsys) -
     )
     full_ledger(tmp_path)
 
-    assert main(["canvas", "send", "--root", str(tmp_path), "--only", "alice"]) == 0
+    assert main(["canvas", "send", "--regenerate", "--root", str(tmp_path), "--only", "alice"]) == 0
 
     assert "alice is already in the roster; nothing to send" in capsys.readouterr().out
 
@@ -1112,7 +1127,7 @@ def test_canvas_send_with_everything_preexisting_sends_nothing(tmp_path: Path, c
         policy=POLICY + '\n[canvas]\nbase_url = "https://example.invalid"\n',
     )
 
-    assert main(["canvas", "send", "--root", str(tmp_path)]) == 0
+    assert main(["canvas", "send", "--regenerate", "--root", str(tmp_path)]) == 0
 
     assert "nothing to send" in capsys.readouterr().out
 
@@ -1149,7 +1164,7 @@ def test_canvas_send_leaves_a_kept_conflict_alone(tmp_path: Path, capsys) -> Non
     )
     full_ledger(tmp_path)
 
-    assert main(["canvas", "send", "--root", str(tmp_path)]) == 0
+    assert main(["canvas", "send", "--regenerate", "--root", str(tmp_path)]) == 0
 
     out = capsys.readouterr().out
 
@@ -1248,7 +1263,7 @@ def test_canvas_send_refuses_an_unmapped_pdf(tmp_path: Path, capsys) -> None:
     )
     full_ledger(tmp_path)
 
-    assert main(["canvas", "send", "--root", str(tmp_path)]) == 1
+    assert main(["canvas", "send", "--regenerate", "--root", str(tmp_path)]) == 1
     assert "the mapping has" in capsys.readouterr().err
 
 

@@ -7,6 +7,7 @@ comment with whichever report files are present — the Markdown page, the JSON 
 Reports are regenerated from the ledger immediately before sending, so the file a student receives
 cannot be a stale copy from an earlier run. `--no-regenerate` is the explicit exception: it attaches
 the files already on disk, for a folder that post-processes them between `report docs` and the send.
+The caller must choose one; there is no default.
 
 A run is a dry run unless `--execute` is given; a dry run needs no token and touches no network.
 Everything fails closed, in this order, before the first byte leaves this computer:
@@ -362,7 +363,7 @@ def send_reports(
     skip: set[str] | None = None,
     template: Template | None = None,
     formats: tuple[str, ...] | None = None,
-    regenerate: bool = True,
+    regenerate: bool,
     client_factory: Callable[[str, str, int], ReportClient] | None = None,
     log: Callable[[str], None] = print,
 ) -> int:

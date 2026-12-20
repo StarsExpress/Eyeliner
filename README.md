@@ -11,7 +11,7 @@
   <a href="https://github.com/StarsExpress/Eyeliner/actions/workflows/ci.yml"><img src="https://github.com/StarsExpress/Eyeliner/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
   <a href="https://www.python.org"><img src="https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.13-3776AB" alt="Python 3.10 to 3.13"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2EA043" alt="License: MIT"></a>
-  <a href="https://github.com/StarsExpress/Eyeliner/releases"><img src="https://img.shields.io/badge/version-0.12.0-blue" alt="Version 0.12.0"></a>
+  <a href="https://github.com/StarsExpress/Eyeliner/releases"><img src="https://img.shields.io/badge/version-0.12.1-blue" alt="Version 0.12.1"></a>
 </p>
 
 <!-- The version badge moves with src/eyeliner/__init__.py's __version__. -->
@@ -122,16 +122,16 @@ plugin for the agent you use (optional).
 Install it pinned to a tag, so everyone grading a folder runs the same version:
 
 ```
-pip install "git+https://github.com/StarsExpress/Eyeliner@v0.12.0"   # Or: pip install -e . from a checkout.
+pip install "git+https://github.com/StarsExpress/Eyeliner@v0.12.1"   # Or: pip install -e . from a checkout.
 ```
 
 Put the pinned line in the grading folder's `requirements-dev.txt` so every grader gets the same
 version. In that file the line is written
-`eyeliner @ git+https://github.com/StarsExpress/Eyeliner@v0.12.0`.
+`eyeliner @ git+https://github.com/StarsExpress/Eyeliner@v0.12.1`.
 
 > [!IMPORTANT]
 > The tag must exist where `pip` fetches from, or the install fails with "no matching distribution".
-> Publish it with the release (`git push origin v0.12.0`). This section is the only place that names
+> Publish it with the release (`git push origin v0.12.1`). This section is the only place that names
 > the current tag; other docs point here.
 
 When you release, change the tag here, `__version__` in
@@ -205,8 +205,8 @@ And out:
 ```
 eyeliner report csv --column "Essay 1 Written"   # Writes grades/grades.csv
 eyeliner report docs                             # grades/reports/<login>/grade_report.{md,json}
-eyeliner canvas send                             # Dry run: who would receive which report.
-eyeliner canvas send --execute                   # Really attach them on Canvas.
+eyeliner canvas send --regenerate                # Dry run: who would receive which report.
+eyeliner canvas send --regenerate --execute      # Really attach them on Canvas.
 ```
 
 The gradebook carries the number; the grading report carries the reason. `report docs` writes one
@@ -215,7 +215,9 @@ score and its justification cannot disagree. `canvas send` attaches them to each
 as a comment; it never posts a grade.
 
 > [!WARNING]
-> `canvas send --execute` posts to every student's submission. That is a decision for a human; the
+> `canvas send` requires `--regenerate` (rebuild from the ledger) or `--no-regenerate` (attach the
+> files already in `grades/reports/`, for a post-processing step); there is no default.
+> Adding `--execute` to `canvas send` posts to every student's submission. That is a decision for a human; the
 > agent should stop at the dry run unless asked.
 
 Exit codes: `0` clean, `1` the check ran and found a problem (an invalid rubric, an unmapped PDF, an
