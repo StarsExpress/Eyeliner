@@ -29,7 +29,7 @@ const SKILLS = [
   },
 ]
 
-function candidate(skill) {
+function describe(skill) {
   const folder = new URL(`../assets/skills/${skill.name}/`, import.meta.url)
 
   return {
@@ -46,17 +46,25 @@ function candidate(skill) {
 
 const provider = {
   name: PROVIDER_NAME,
-  list: () => Promise.resolve(SKILLS.map(candidate)),
-  async get(name) {
-    const skill = SKILLS.find((entry) => entry.name === name)
+  list: () => Promise.resolve(SKILLS.map(describe)),
+  async get(candidate) {
+    const skill = SKILLS.find((entry) => entry.name === candidate.name)
 
     if (!skill) {
       return undefined
     }
 
-    const found = candidate(skill)
+    const found = describe(skill)
 
-    return { ...found, content: await readFile(found.locator, 'utf8') }
+    return {
+      name: found.name,
+      description: found.description,
+      invocation: found.invocation,
+      provider: found.provider,
+      source: found.source,
+      resourceBase: found.resourceBase,
+      content: await readFile(found.locator, 'utf8'),
+    }
   },
 }
 
