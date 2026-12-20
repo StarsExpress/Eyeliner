@@ -28,9 +28,17 @@ REPORT_JSON = "grade_report.json"
 
 
 def build_reports(
-    records: list[Record], rubric: Rubric, submissions: list[Submission]
+    records: list[Record],
+    rubric: Rubric,
+    submissions: list[Submission],
+    *,
+    skip: set[str] | None = None,
 ) -> list[dict]:
-    """One report per student, in submission order, each naming that student."""
+    """One report per student, in submission order, each naming that student.
+
+    `skip` names submissions with no ledger record: a report for one of them would say every item
+    is ungraded and total zero, which is not a grade the ledger ever produced.
+    """
     by_submission: dict[str, dict[str, Record]] = {}
 
     for record in records:
@@ -39,6 +47,9 @@ def build_reports(
     reports = []
 
     for submission in submissions:
+        if skip and submission.id in skip:
+            continue
+
         own = by_submission.get(submission.id, {})
 
         for student in submission.students:

@@ -15,6 +15,7 @@ from helpers import (
     full_ledger,
     make_assignment,
     record,
+    second_submission_ledger,
     write,
     write_ledger,
 )
@@ -534,6 +535,7 @@ def test_an_agreeing_cell_leaves_the_queue_empty(tmp_path: Path, capsys) -> None
     assert json.loads(capsys.readouterr().out) == {
         "complete": True,
         "submissions": [],
+        "preexisting": [],
         "unmapped": [],
     }
 
@@ -580,6 +582,7 @@ def test_a_mixed_group_is_agrees_when_one_member_holds_the_total(tmp_path: Path,
     assert json.loads(capsys.readouterr().out) == {
         "complete": True,
         "submissions": [],
+        "preexisting": [],
         "unmapped": [],
     }
 
@@ -596,7 +599,12 @@ def test_status_is_empty_when_nothing_is_open(tmp_path: Path, capsys) -> None:
 
     payload = json.loads(capsys.readouterr().out)
 
-    assert payload == {"complete": True, "submissions": [], "unmapped": []}
+    assert payload == {
+        "complete": True,
+        "submissions": [],
+        "preexisting": [],
+        "unmapped": [],
+    }
 
 
 def test_status_names_an_unmapped_pdf(tmp_path: Path, capsys) -> None:
@@ -721,6 +729,292 @@ def test_the_column_can_be_ignored(tmp_path: Path) -> None:
     full_ledger(tmp_path)
 
     assert main(["report", "csv", "--root", str(tmp_path)]) == 0
+
+
+def test_status_calls_a_roster_score_with_no_ledger_preexisting(tmp_path: Path, capsys) -> None:
+    make_assignment(tmp_path, gradebook=filled_gradebook())
+    second_submission_ledger(tmp_path)
+
+    assert main(["grade", "status", "--root", str(tmp_path), "--json"]) == 0
+
+    payload = json.loads(capsys.readouterr().out)
+
+    assert payload["complete"] is True
+    assert payload["submissions"] == []
+    assert payload["preexisting"] == [
+        {
+            "submission": "1001",
+            "path": str(tmp_path / "submissions/1001.pdf"),
+            "students": ["alice", "bob"],
+            "scores": [{"login": "alice", "roster": "85"}],
+            "blank": ["bob"],
+        }
+    ]
+
+    assert main(["grade", "status", "--root", str(tmp_path)]) == 0
+
+    out = capsys.readouterr().out
+
+    assert "preexisting 1001 (alice, bob): alice 85; bob blank — left alone" in out
+
+
+def test_status_ignores_the_column_when_the_policy_says_none(tmp_path: Path, capsys) -> None:
+    make_assignment(
+        tmp_path,
+        gradebook=filled_gradebook(),
+        policy=POLICY.replace(
+            'column = "Essay 1 Written"',
+            'column = "Essay 1 Written"\nexisting = "none"',
+        ),
+    )
+    full_ledger(tmp_path)
+
+    assert main(["grade", "status", "--root", str(tmp_path), "--json"]) == 0
+
+    payload = json.loads(capsys.readouterr().out)
+
+    assert payload["complete"] is True
+    assert payload["submissions"] == []
+
+
+def test_grade_check_does_not_wait_for_a_preexisting_submission(tmp_path: Path) -> None:
+    make_assignment(tmp_path, gradebook=filled_gradebook())
+    second_submission_ledger(tmp_path)
+
+    assert main(["grade", "check", "--root", str(tmp_path)]) == 0
+
+
+def test_status_reads_a_column_passed_on_the_command_line(tmp_path: Path, capsys) -> None:
+    policy = POLICY.replace('column = "Essay 1 Written"', 'column = ""')
+    make_assignment(tmp_path, policy=policy, gradebook=filled_gradebook())
+    second_submission_ledger(tmp_path)
+
+    assert main(
+        [
+            "grade", "status", "--root", str(tmp_path),
+            "--column", "Essay 1 Written", "--json",
+        ]
+    ) == 0
+
+    payload = json.loads(capsys.readouterr().out)
+
+    assert [entry["submission"] for entry in payload["preexisting"]] == ["1001"]
+
+
+def test_grade_check_reads_a_column_passed_on_the_command_line(tmp_path: Path) -> None:
+    policy = POLICY.replace('column = "Essay 1 Written"', 'column = ""')
+    make_assignment(tmp_path, policy=policy, gradebook=filled_gradebook())
+    second_submission_ledger(tmp_path)
+
+    assert main(["grade", "check", "--root", str(tmp_path)]) == 1
+    assert main(
+        ["grade", "check", "--root", str(tmp_path), "--column", "Essay 1 Written"]
+    ) == 0
+
+
+def test_the_export_leaves_a_preexisting_submission_alone(tmp_path: Path, capsys) -> None:
+    make_assignment(tmp_path, gradebook=filled_gradebook())
+    second_submission_ledger(tmp_path)
+
+    assert main(["report", "csv", "--root", str(tmp_path)]) == 0
+
+    filled = load_gradebook(tmp_path / "grades/grades.csv")
+
+    assert filled.rows[3][5] == "85"
+    assert filled.rows[4][5] == ""
+    assert filled.rows[5][5] == "40"
+
+    out = capsys.readouterr().out
+
+    assert "left 1001 (alice 85; bob blank) alone" in out
+
+
+def test_a_marker_is_preexisting_when_the_policy_reads_any_marker(tmp_path: Path) -> None:
+    make_assignment(
+        tmp_path,
+        gradebook=filled_gradebook("EX"),
+        policy=POLICY.replace(
+            'column = "Essay 1 Written"',
+            'column = "Essay 1 Written"\nexisting = "any"',
+        ),
+    )
+    second_submission_ledger(tmp_path)
+
+    assert main(["report", "csv", "--root", str(tmp_path)]) == 0
+
+    filled = load_gradebook(tmp_path / "grades/grades.csv")
+
+    assert filled.rows[3][5] == "EX"
+    assert filled.rows[4][5] == ""
+
+
+def test_keep_leaves_a_conflicting_group_whole(tmp_path: Path, capsys) -> None:
+    make_assignment(
+        tmp_path,
+        gradebook=filled_gradebook(),
+        policy=POLICY.replace(
+            'column = "Essay 1 Written"',
+            'column = "Essay 1 Written"\nexisting_conflict = "keep"',
+        ),
+    )
+    full_ledger(tmp_path)
+
+    assert main(["report", "csv", "--root", str(tmp_path)]) == 0
+
+    filled = load_gradebook(tmp_path / "grades/grades.csv")
+
+    assert filled.rows[3][5] == "85"
+    assert filled.rows[4][5] == ""
+    assert filled.rows[5][5] == "40"
+
+    assert "kept alice (1001)" in capsys.readouterr().out
+
+
+def test_keep_fills_the_blank_members_of_an_agreeing_group(tmp_path: Path) -> None:
+    make_assignment(
+        tmp_path,
+        gradebook=filled_gradebook("28"),
+        policy=POLICY.replace(
+            'column = "Essay 1 Written"',
+            'column = "Essay 1 Written"\nexisting_conflict = "keep"',
+        ),
+    )
+    full_ledger(tmp_path)
+
+    assert main(["report", "csv", "--root", str(tmp_path)]) == 0
+
+    filled = load_gradebook(tmp_path / "grades/grades.csv")
+
+    assert filled.rows[3][5] == "28"
+    assert filled.rows[4][5] == "28"
+    assert filled.rows[5][5] == "40"
+
+
+def test_keep_is_ignored_when_the_column_is_ignored(tmp_path: Path) -> None:
+    make_assignment(
+        tmp_path,
+        gradebook=filled_gradebook(),
+        policy=POLICY.replace(
+            'column = "Essay 1 Written"',
+            'column = "Essay 1 Written"\nexisting = "none"\nexisting_conflict = "keep"',
+        ),
+    )
+    full_ledger(tmp_path)
+
+    assert main(["report", "csv", "--root", str(tmp_path)]) == 0
+
+    filled = load_gradebook(tmp_path / "grades/grades.csv")
+
+    assert filled.rows[3][5] == "28"
+    assert filled.rows[4][5] == "28"
+
+
+def test_report_docs_leaves_a_preexisting_student_alone(tmp_path: Path, capsys) -> None:
+    make_assignment(tmp_path, gradebook=filled_gradebook())
+    second_submission_ledger(tmp_path)
+
+    assert main(["report", "docs", "--root", str(tmp_path)]) == 0
+
+    assert not (tmp_path / "grades/reports/alice/grade_report.md").exists()
+    assert not (tmp_path / "grades/reports/bob/grade_report.md").exists()
+    assert (tmp_path / "grades/reports/carol/grade_report.md").is_file()
+
+    assert "no report for 1001 (alice 85; bob blank)" in capsys.readouterr().out
+
+
+def test_report_docs_reads_a_column_passed_on_the_command_line(tmp_path: Path) -> None:
+    policy = POLICY.replace('column = "Essay 1 Written"', 'column = ""')
+    make_assignment(tmp_path, policy=policy, gradebook=filled_gradebook())
+    second_submission_ledger(tmp_path)
+
+    assert main(
+        ["report", "docs", "--root", str(tmp_path), "--column", "Essay 1 Written"]
+    ) == 0
+
+    assert not (tmp_path / "grades/reports/alice/grade_report.md").exists()
+    assert (tmp_path / "grades/reports/carol/grade_report.md").is_file()
+
+
+def test_submissions_check_names_a_preexisting_score(tmp_path: Path, capsys) -> None:
+    make_assignment(tmp_path, gradebook=filled_gradebook())
+    second_submission_ledger(tmp_path)
+
+    assert main(["submissions", "check", "--root", str(tmp_path)]) == 0
+
+    assert "1001 (alice 85; bob blank) already in the roster" in capsys.readouterr().out
+
+
+def test_canvas_send_leaves_a_preexisting_submission_alone(tmp_path: Path, capsys) -> None:
+    make_assignment(
+        tmp_path,
+        gradebook=filled_gradebook(),
+        policy=POLICY + '\n[canvas]\nbase_url = "https://example.invalid"\n',
+    )
+    second_submission_ledger(tmp_path)
+
+    assert main(["canvas", "send", "--root", str(tmp_path)]) == 0
+
+    out = capsys.readouterr().out
+
+    assert "left 1 submission(s) alone" in out
+    assert not (tmp_path / "grades/reports/alice/grade_report.md").exists()
+    assert (tmp_path / "grades/reports/carol/grade_report.md").is_file()
+
+
+def test_canvas_send_with_everything_preexisting_sends_nothing(tmp_path: Path, capsys) -> None:
+    book = GRADEBOOK.replace(
+        '"Zhang, Alice",101,alice,Section A,,', '"Zhang, Alice",101,alice,Section A,,85'
+    ).replace('"Kim, Carol",103,carol,Section B,,', '"Kim, Carol",103,carol,Section B,,40')
+    make_assignment(
+        tmp_path,
+        gradebook=book,
+        policy=POLICY + '\n[canvas]\nbase_url = "https://example.invalid"\n',
+    )
+
+    assert main(["canvas", "send", "--root", str(tmp_path)]) == 0
+
+    assert "nothing to send" in capsys.readouterr().out
+
+
+def test_report_docs_leaves_a_kept_conflict_alone(tmp_path: Path, capsys) -> None:
+    make_assignment(
+        tmp_path,
+        gradebook=filled_gradebook(),
+        policy=POLICY.replace(
+            'column = "Essay 1 Written"',
+            'column = "Essay 1 Written"\nexisting_conflict = "keep"',
+        ),
+    )
+    full_ledger(tmp_path)
+
+    assert main(["report", "docs", "--root", str(tmp_path)]) == 0
+
+    assert not (tmp_path / "grades/reports/alice/grade_report.md").exists()
+    assert not (tmp_path / "grades/reports/bob/grade_report.md").exists()
+    assert (tmp_path / "grades/reports/carol/grade_report.md").is_file()
+
+    assert "the roster score was kept; the ledger says 28" in capsys.readouterr().out
+
+
+def test_canvas_send_leaves_a_kept_conflict_alone(tmp_path: Path, capsys) -> None:
+    make_assignment(
+        tmp_path,
+        gradebook=filled_gradebook(),
+        policy=POLICY.replace(
+            'column = "Essay 1 Written"',
+            'column = "Essay 1 Written"\nexisting_conflict = "keep"',
+        )
+        + '\n[canvas]\nbase_url = "https://example.invalid"\n',
+    )
+    full_ledger(tmp_path)
+
+    assert main(["canvas", "send", "--root", str(tmp_path)]) == 0
+
+    out = capsys.readouterr().out
+
+    assert "left 1 submission(s) alone" in out
+    assert not (tmp_path / "grades/reports/alice/grade_report.md").exists()
+    assert (tmp_path / "grades/reports/carol/grade_report.md").is_file()
 
 
 def test_report_csv_refuses_an_unfinished_submission(tmp_path: Path, capsys) -> None:

@@ -214,7 +214,16 @@ An entry also carries `roster`, decided for the group rather than per student, b
 one total: `conflict` if any member holds a different number, otherwise `agrees` if any member already
 holds the total (that member's value is the group's), and `ungraded` when every cell is empty. A
 submission that agrees is complete and is not listed; one that conflicts is listed even when every item
-is scored, because the export would stop on it.
+is scored, because the default export stops on it.
+
+A submission whose ledger has no record and whose roster cell already holds a value is not in
+`submissions` at all. It is `preexisting`, in a separate top-level array with its `scores` and `blank`
+members: the work a person already scored, which this run must not overwrite. `grade check` skips its
+missing items, `report csv` keeps its cells, and `report docs` and `canvas send` name it and write
+nothing. With `existing_conflict = "keep"`, a recorded submission that conflicts is still reported, but
+the export keeps its cell and no report is written for it — the ledger's total is not the grade that
+stands. When the policy does not set `[gradebook] column`, pass `--column "<the column>"` to
+`grade status`, `grade check` and `report docs`; otherwise the roster cannot be read.
 
 Grading stays single-writer: one agent, one ledger. Nothing locks the ledger or the mapping, so two
 agents recording at once is not supported; a fan-out runner should give each agent its own submission

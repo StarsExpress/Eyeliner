@@ -17,18 +17,18 @@ grading-folder/
 ## 1. Install, once
 
 ```
-python3 -m pip install "git+https://github.com/StarsExpress/Eyeliner@v0.9.0"
-eyeliner --version        # prints 0.9.0
+python3 -m pip install "git+https://github.com/StarsExpress/Eyeliner@v0.10.0"
+eyeliner --version        # prints 0.10.0
 ```
 
-If pip says it cannot find `v0.9.0`, the tag has not been published yet — ask the maintainer, or install
+If pip says it cannot find `v0.10.0`, the tag has not been published yet — ask the maintainer, or install
 a checkout with `pip install -e .` while that is sorted out.
 
 If `pip` refuses with `externally-managed-environment`, use a virtualenv:
 
 ```
 python3 -m venv .venv && source .venv/bin/activate
-pip install "git+https://github.com/StarsExpress/Eyeliner@v0.9.0"
+pip install "git+https://github.com/StarsExpress/Eyeliner@v0.10.0"
 ```
 
 ## 2. Check the folder before anyone grades
@@ -104,6 +104,11 @@ has not been made yet.
 
 `report csv` refuses to run while any submission is unfinished (`needs_human` or a missing item). That
 is on purpose: a gradebook filled from half a ledger is a wrong gradebook.
+
+A submission the roster already scores, and the ledger has never seen, is `preexisting`: `grade status`
+lists it apart, `grade check` does not wait for its items, and `report csv` leaves its cell as it is.
+Pass `--column "<the column>"` to `grade check`, `grade status` and `report docs` when the policy does
+not set `[gradebook] column`; otherwise those commands cannot read the roster.
 
 ## 5. Attach the grading reports
 

@@ -3,6 +3,34 @@
 Every release is a git tag, and every grading folder pins one. Read the entry for the version you are
 upgrading to before you re-run anything on a folder that already has grades in it.
 
+## 0.10.0
+
+### Added
+
+- **A submission the ledger has never seen, whose roster cell already holds a score, is `preexisting`.**
+  `grade status` lists it apart from open work (a `preexisting` array in `--json`), `grade check` no
+  longer waits for its missing items, and `report csv` leaves every one of its cells as it is and names
+  the submission. `report docs` and `canvas send` write and send nothing for it, and say whose report
+  is missing.
+- **`[gradebook] existing_conflict = "keep"`** fills empty cells and leaves every cell the policy calls
+  a value alone. A submission with any conflicting cell is left whole, so one PDF never produces two
+  totals; a group whose existing values all agree still gets its blank members filled.
+- `--column` on `submissions check`, `grade check`, `grade summary`, `grade status` and `report docs`,
+  so a folder that names the column only on the command line still reads the roster.
+
+### Changed
+
+- A kept conflicting submission gets no report and no Canvas comment: the ledger's total is not the
+  grade that stands, so a report from it would contradict the gradebook. `report docs` and
+  `canvas send` name the student instead.
+- `grade status --json` always carries a top-level `preexisting` array.
+
+### Notes
+
+- `existing_conflict` keeps `refuse` as its default, and `existing` keeps `number`, so a folder that
+  sets neither behaves as it did in 0.9.0: a marker such as `EX` is still fillable, and is named when
+  replaced. `existing = "any"` treats a marker as a value.
+
 ## 0.9.0
 
 ### Added

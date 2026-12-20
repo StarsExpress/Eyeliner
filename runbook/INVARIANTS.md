@@ -24,6 +24,8 @@ A rule with no enforcement says "none, by design" and why; a blank cell is a bug
 | A score outside the item's allowed set is refused, never rounded. | `rubric.Item.allows`; `tests/test_scoring.py`, `tests/test_rubric.py` |
 | A scored record with no evidence is refused when the item asks for evidence. | `scoring.validate`; `tests/test_scoring.py` |
 | A submission missing an item blocks `grade check` and `report csv`. | `scoring.validate`, `cli.run_grade_check`; `tests/test_cli.py` |
+| A preexisting roster score is never overwritten by the export. | `report.preexisting_rows`, `cli.run_report_csv`; `tests/test_cli.py` |
+| `existing_conflict = "keep"` leaves a conflicting submission whole, never split. | `report.kept_rows`, `report.fill_gradebook`; `tests/test_cli.py` |
 | The ledger is keyed by submission, never by student. | `reports.build_reports`, `report.fill_gradebook`; `tests/test_reports.py` |
 | `roster/roster.csv` is never written; the filled table is `grades/grades.csv`. | `cli.run_report_csv`; `tests/test_cli.py` |
 | `canvas send` posts nothing without `--execute`. | `canvas.send_reports`; `tests/test_canvas.py` |
