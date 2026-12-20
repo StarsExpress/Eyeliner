@@ -23,6 +23,8 @@ upgrading to before you re-run anything on a folder that already has grades in i
 - A kept conflicting submission gets no report and no Canvas comment: the ledger's total is not the
   grade that stands, so a report from it would contradict the gradebook. `report docs` and
   `canvas send` name the student instead.
+- The export's closing line splits the filled column into `scored`, `kept` and `blank`, so a roster
+  score the run did not produce is no longer counted as scored.
 - `grade status --json` always carries a top-level `preexisting` array.
 
 ### Notes

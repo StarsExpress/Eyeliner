@@ -1053,14 +1053,33 @@ def run_report_csv(world: World, column_name: str | None, out: Path | None) -> i
 
     world.gradebook.write(destination)
 
-    scored = sum(
-        1
-        for student in world.gradebook.students
-        if world.gradebook.value(column.index, student.login)
-    )
-    blank = len(world.gradebook.students) - scored
+    written = {
+        student.login
+        for row in rows
+        if row.submission.id not in skip
+        for student in row.submission.students
+    }
+    scored = 0
+    kept_count = 0
+
+    for student in world.gradebook.students:
+        value = world.gradebook.value(column.index, student.login)
+
+        if not value:
+            continue
+
+        if student.login in written:
+            scored += 1
+
+        else:
+            kept_count += 1
+
+    blank = len(world.gradebook.students) - scored - kept_count
     print(f"{PREFIX} wrote {destination}")
-    print(f"{PREFIX} column '{column.name}': {scored} student(s) scored, {blank} blank")
+    print(
+        f"{PREFIX} column '{column.name}': "
+        f"{scored} student(s) scored, {kept_count} kept, {blank} blank"
+    )
 
     for cell in already:
         if cell.submission in skip:

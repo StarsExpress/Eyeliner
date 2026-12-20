@@ -69,8 +69,8 @@ Every student on a submission gets that submission's total:
 
 A student on no submission keeps an empty cell. The engine does not write a zero for work it never
 saw; whether a non-submission is a zero is a grading decision, not an engine one. The export's
-closing line counts the cells in the filled column: every student with a value is "scored", every
-empty cell is "blank", whether or not that student submitted.
+closing line counts the cells in the filled column: a value written from the ledger is `scored`, a
+value left as it was is `kept`, and an empty cell is `blank`, whether or not that student submitted.
 
 A submission that is not finished — a `needs_human` item, a missing item — is not written at all: the
 export refuses the whole run and names what is holding it up.
