@@ -73,10 +73,12 @@ SCHEMA: dict[str, Any] = {
         "allow_partial_credit": True,
     },
     # Where the filled gradebook and the per-student grading reports go. The export never
-    # writes `report.out` and never the roster.
+    # writes `report.out` and never the roster; `template` is an optional Markdown page.
     "report": {
         "out": "grades/grades.csv",
         "reports_dir": "grades/reports",
+        # Optional Markdown page for the per-student report; empty uses the built-in page.
+        "template": "",
     },
     # Optional: attach each student's grading report to their Canvas submission. Grades still travel
     # through the filled CSV; this only posts the report as a comment attachment.
@@ -99,6 +101,7 @@ _INSIDE_KEYS = (
     ("grading", "ledger"),
     ("report", "out"),
     ("report", "reports_dir"),
+    ("report", "template"),
     ("canvas", "state"),
 )
 

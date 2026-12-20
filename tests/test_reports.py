@@ -5,13 +5,21 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
+
 from eyeliner.gradebook import load_gradebook
 from eyeliner.policy import load_policy
-from eyeliner.reports import build_reports, report_markdown, write_reports
+from eyeliner.reports import (
+    ReportTemplateError,
+    build_reports,
+    load_template,
+    report_markdown,
+    write_reports,
+)
 from eyeliner.rubric import rubric_from_policy
 from eyeliner.scoring import Record, read_ledger
 from eyeliner.submissions import build_submissions, read_mapping
-from helpers import full_ledger, make_assignment, record, write_ledger
+from helpers import full_ledger, make_assignment, record, write, write_ledger
 
 
 def world(tmp_path: Path):
@@ -104,3 +112,103 @@ def test_reports_are_written_per_student(tmp_path: Path) -> None:
     stored = json.loads((tmp_path / "grades/reports/alice/grade_report.json").read_text())
     assert stored["student"]["login"] == "alice"
     assert stored["total"] == 28
+
+
+CUSTOM_TEMPLATE = """# $student_name — $assignment
+
+**$total / $max_points**
+
+$items_table
+
+$items_details
+
+_Course note._
+"""
+
+
+def custom_template(tmp_path: Path) -> Path:
+    return write(tmp_path, ".eyeliner/report.md", CUSTOM_TEMPLATE)
+
+
+def test_a_custom_template_renders_the_blocks(tmp_path: Path) -> None:
+    rubric, submissions = world(tmp_path)
+    reports = build_reports(read_ledger(full_ledger(tmp_path)), rubric, submissions)
+    template = load_template(custom_template(tmp_path))
+
+    text = report_markdown(reports[0], template)
+
+    assert text.startswith("# Zhang, Alice — Essay 1")
+    assert "**28 / 40**" in text
+    assert "| Thesis | 9 | 12 |" in text
+    assert "**Evidence** p.1" in text
+    assert text.endswith("_Course note._\n")
+
+
+def test_a_template_missing_the_details_block_is_refused(tmp_path: Path) -> None:
+    path = write(
+        tmp_path,
+        ".eyeliner/report.md",
+        "# $student_name\n$total $max_points\n$items_table\n",
+    )
+
+    with pytest.raises(ReportTemplateError, match=r"missing required placeholder\(s\).*\$items_details"):
+        load_template(path)
+
+
+def test_an_unknown_placeholder_is_refused(tmp_path: Path) -> None:
+    path = write(
+        tmp_path,
+        ".eyeliner/report.md",
+        "$student_name $total $max_points $items_table $items_details $totl\n",
+    )
+
+    with pytest.raises(ReportTemplateError, match=r"unknown placeholder\(s\).*\$totl"):
+        load_template(path)
+
+
+def test_a_missing_template_file_is_refused(tmp_path: Path) -> None:
+    with pytest.raises(ReportTemplateError, match="no report template at"):
+        load_template(tmp_path / ".eyeliner/report.md")
+
+
+def test_a_literal_dollar_is_written_double(tmp_path: Path) -> None:
+    path = write(
+        tmp_path,
+        ".eyeliner/report.md",
+        "Cost $$5\n$student_name $total $max_points $items_table $items_details\n",
+    )
+    rubric, submissions = world(tmp_path)
+    reports = build_reports(read_ledger(full_ledger(tmp_path)), rubric, submissions)
+
+    text = report_markdown(reports[0], load_template(path))
+
+    assert "Cost $5" in text
+    assert "$$" not in text
+
+
+def test_an_invalid_dollar_is_refused(tmp_path: Path) -> None:
+    path = write(
+        tmp_path,
+        ".eyeliner/report.md",
+        "$student_name $total $max_points $items_table $items_details $5\n",
+    )
+
+    with pytest.raises(ReportTemplateError, match="invalid placeholder"):
+        load_template(path)
+
+
+def test_a_template_changes_only_the_markdown(tmp_path: Path) -> None:
+    rubric, submissions = world(tmp_path)
+    reports = build_reports(read_ledger(full_ledger(tmp_path)), rubric, submissions)
+    plain = tmp_path / "plain"
+    custom = tmp_path / "custom"
+
+    write_reports(plain, reports)
+    write_reports(custom, reports, template=load_template(custom_template(tmp_path)))
+
+    assert (plain / "alice/grade_report.json").read_text() == (
+        custom / "alice/grade_report.json"
+    ).read_text()
+    assert (plain / "alice/grade_report.md").read_text() != (
+        custom / "alice/grade_report.md"
+    ).read_text()

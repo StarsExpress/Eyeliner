@@ -32,6 +32,7 @@ import subprocess
 import sys
 import time
 from dataclasses import dataclass
+from string import Template
 from pathlib import Path
 from typing import Callable, Protocol
 
@@ -355,6 +356,7 @@ def send_reports(
     only: str | None,
     execute: bool,
     skip: set[str] | None = None,
+    template: Template | None = None,
     client_factory: Callable[[str, str, int], ReportClient] | None = None,
     log: Callable[[str], None] = print,
 ) -> int:
@@ -396,7 +398,11 @@ def send_reports(
 
         return EXIT_REFUSED
 
-    write_reports(reports_dir, build_reports(ledger, rubric, submissions, skip=left_alone))
+    write_reports(
+        reports_dir,
+        build_reports(ledger, rubric, submissions, skip=left_alone),
+        template=template,
+    )
 
     try:
         jobs = build_jobs(

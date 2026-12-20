@@ -1,6 +1,6 @@
 {
   "name": "eyeliner",
-  "version": "0.10.1",
+  "version": "0.11.0",
   "description": "Rubric-driven grading of scanned or handwritten assignments: read the rubric, grade one student at a time against an enumerated score set, cite evidence, and append to a ledger that refuses unsupported scores.",
   "author": {
     "name": "StarsExpress",

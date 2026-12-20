@@ -940,6 +940,78 @@ def test_report_docs_reads_a_column_passed_on_the_command_line(tmp_path: Path) -
     assert (tmp_path / "grades/reports/carol/grade_report.md").is_file()
 
 
+def test_report_docs_uses_the_policy_template(tmp_path: Path) -> None:
+    policy = POLICY.replace(
+        'out = "grades/grades.csv"',
+        'out = "grades/grades.csv"\ntemplate = ".eyeliner/report.md"',
+    )
+    make_assignment(tmp_path, policy=policy)
+    full_ledger(tmp_path)
+    write(
+        tmp_path,
+        ".eyeliner/report.md",
+        "# $student_name\n\n**$total / $max_points**\n\n$items_table\n\n$items_details\n",
+    )
+
+    assert main(["report", "docs", "--root", str(tmp_path)]) == 0
+
+    text = (tmp_path / "grades/reports/alice/grade_report.md").read_text()
+
+    assert text.startswith("# Zhang, Alice")
+    assert "**28 / 40**" in text
+    assert "| Thesis | 9 | 12 |" in text
+
+
+def test_report_docs_refuses_a_missing_template(tmp_path: Path, capsys) -> None:
+    policy = POLICY.replace(
+        'out = "grades/grades.csv"',
+        'out = "grades/grades.csv"\ntemplate = ".eyeliner/report.md"',
+    )
+    make_assignment(tmp_path, policy=policy)
+    full_ledger(tmp_path)
+
+    assert main(["report", "docs", "--root", str(tmp_path)]) == 2
+
+    assert "no report template at" in capsys.readouterr().err
+    assert not (tmp_path / "grades/reports/alice/grade_report.md").exists()
+
+
+def test_report_docs_refuses_a_template_without_the_details(tmp_path: Path, capsys) -> None:
+    policy = POLICY.replace(
+        'out = "grades/grades.csv"',
+        'out = "grades/grades.csv"\ntemplate = ".eyeliner/report.md"',
+    )
+    make_assignment(tmp_path, policy=policy)
+    full_ledger(tmp_path)
+    write(tmp_path, ".eyeliner/report.md", "# $student_name\n")
+
+    assert main(["report", "docs", "--root", str(tmp_path)]) == 2
+
+    assert "missing required placeholder" in capsys.readouterr().err
+    assert not (tmp_path / "grades/reports/alice/grade_report.md").exists()
+
+
+def test_canvas_send_renders_the_policy_template(tmp_path: Path) -> None:
+    policy = POLICY.replace(
+        'out = "grades/grades.csv"',
+        'out = "grades/grades.csv"\ntemplate = ".eyeliner/report.md"',
+    ) + '\n[canvas]\nbase_url = "https://example.invalid"\n'
+    make_assignment(tmp_path, policy=policy)
+    full_ledger(tmp_path)
+    write(
+        tmp_path,
+        ".eyeliner/report.md",
+        "# $student_name\n\n_Custom page._\n\n$total / $max_points\n\n$items_table\n\n$items_details\n",
+    )
+
+    assert main(["canvas", "send", "--root", str(tmp_path)]) == 0
+
+    text = (tmp_path / "grades/reports/alice/grade_report.md").read_text()
+
+    assert text.startswith("# Zhang, Alice")
+    assert "_Custom page._" in text
+
+
 def test_submissions_check_names_a_preexisting_score(tmp_path: Path, capsys) -> None:
     make_assignment(tmp_path, gradebook=filled_gradebook())
     second_submission_ledger(tmp_path)
