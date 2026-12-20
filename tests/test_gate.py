@@ -47,6 +47,7 @@ def test_the_version_agrees_in_every_place() -> None:
 
     assert plugin["version"] == version
     assert f'@v{version}"' in readme
+    assert f"version-{version}-blue" in readme
 
 
 def load_gate():

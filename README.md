@@ -1,4 +1,19 @@
-# 🧴Eyeliner
+<p align="center">
+  <img src="assets/logo.png" alt="Eyeliner" width="120">
+</p>
+
+<h1 align="center">Eyeliner: Written Assignment Grading</h1>
+
+<p align="center">
+  <a href="#install"><img src="https://img.shields.io/badge/Claude%20Code-plugin-D97757?logo=claude&logoColor=white&labelColor=1F2328" alt="Claude Code plugin"></a>
+  <a href="#grading-protocol"><img src="https://img.shields.io/badge/AGENTS.md-supported-2EA043" alt="AGENTS.md supported"></a>
+  <a href="https://github.com/StarsExpress/Eyeliner/actions/workflows/ci.yml"><img src="https://github.com/StarsExpress/Eyeliner/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="https://www.python.org"><img src="https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.13-3776AB" alt="Python 3.10 to 3.13"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2EA043" alt="License: MIT"></a>
+  <a href="https://github.com/StarsExpress/Eyeliner/releases"><img src="https://img.shields.io/badge/version-0.8.0-blue" alt="Version 0.8.0"></a>
+</p>
+
+<!-- The version badge moves with src/eyeliner/__init__.py's __version__. -->
 
 An independent open-source project. Not affiliated with, endorsed by, or an official tool of any
 university, course or LMS vendor.
