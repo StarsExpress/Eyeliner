@@ -3,6 +3,14 @@
 Every release is a git tag, and every grading folder pins one. Read the entry for the version you are
 upgrading to before you re-run anything on a folder that already has grades in it.
 
+## 0.10.1
+
+### Fixed
+
+- **The export's closing line separates `scored`, `kept` and `blank`.** A roster score the run did not
+  produce is no longer counted as scored: two kept cells turn `44 scored, 1 blank` into
+  `42 scored, 2 kept, 1 blank`.
+
 ## 0.10.0
 
 ### Added
@@ -23,8 +31,6 @@ upgrading to before you re-run anything on a folder that already has grades in i
 - A kept conflicting submission gets no report and no Canvas comment: the ledger's total is not the
   grade that stands, so a report from it would contradict the gradebook. `report docs` and
   `canvas send` name the student instead.
-- The export's closing line splits the filled column into `scored`, `kept` and `blank`, so a roster
-  score the run did not produce is no longer counted as scored.
 - `grade status --json` always carries a top-level `preexisting` array.
 
 ### Notes
