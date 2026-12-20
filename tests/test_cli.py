@@ -631,7 +631,7 @@ def test_grade_check_and_summary(tmp_path: Path) -> None:
     assert main(["grade", "summary", "--root", str(tmp_path)]) == 0
 
 
-def test_report_csv_writes_a_copy(tmp_path: Path) -> None:
+def test_report_csv_writes_a_copy(tmp_path: Path, capsys) -> None:
     make_assignment(tmp_path)
     full_ledger(tmp_path)
 
@@ -643,6 +643,7 @@ def test_report_csv_writes_a_copy(tmp_path: Path) -> None:
     assert filled.rows[4][5] == "28"
     assert filled.rows[5][5] == "40"
     assert filled.rows[6][5] == ""
+    assert "3 student(s) scored, 0 kept, 1 blank" in capsys.readouterr().out
 
 
 def test_report_csv_writes_into_grades_and_leaves_the_roster_alone(tmp_path: Path) -> None:
@@ -827,6 +828,7 @@ def test_the_export_leaves_a_preexisting_submission_alone(tmp_path: Path, capsys
     out = capsys.readouterr().out
 
     assert "left 1001 (alice 85; bob blank) alone" in out
+    assert "1 student(s) scored, 1 kept, 2 blank" in out
 
 
 def test_a_marker_is_preexisting_when_the_policy_reads_any_marker(tmp_path: Path) -> None:
@@ -867,7 +869,10 @@ def test_keep_leaves_a_conflicting_group_whole(tmp_path: Path, capsys) -> None:
     assert filled.rows[4][5] == ""
     assert filled.rows[5][5] == "40"
 
-    assert "kept alice (1001)" in capsys.readouterr().out
+    out = capsys.readouterr().out
+
+    assert "kept alice (1001)" in out
+    assert "1 student(s) scored, 1 kept, 2 blank" in out
 
 
 def test_keep_fills_the_blank_members_of_an_agreeing_group(tmp_path: Path) -> None:
@@ -957,8 +962,28 @@ def test_canvas_send_leaves_a_preexisting_submission_alone(tmp_path: Path, capsy
     out = capsys.readouterr().out
 
     assert "left 1 submission(s) alone" in out
+    assert "1 student(s), 1 report(s) to send" in out
+    assert "carol: 40 (1002)" in out
+    assert "alice: 85" not in out
     assert not (tmp_path / "grades/reports/alice/grade_report.md").exists()
     assert (tmp_path / "grades/reports/carol/grade_report.md").is_file()
+
+
+def test_canvas_send_only_a_kept_student_sends_nothing(tmp_path: Path, capsys) -> None:
+    make_assignment(
+        tmp_path,
+        gradebook=filled_gradebook(),
+        policy=POLICY.replace(
+            'column = "Essay 1 Written"',
+            'column = "Essay 1 Written"\nexisting_conflict = "keep"',
+        )
+        + '\n[canvas]\nbase_url = "https://example.invalid"\n',
+    )
+    full_ledger(tmp_path)
+
+    assert main(["canvas", "send", "--root", str(tmp_path), "--only", "alice"]) == 0
+
+    assert "alice is already in the roster; nothing to send" in capsys.readouterr().out
 
 
 def test_canvas_send_with_everything_preexisting_sends_nothing(tmp_path: Path, capsys) -> None:

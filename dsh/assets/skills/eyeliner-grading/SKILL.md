@@ -114,7 +114,7 @@ eyeliner canvas send         # dry run: who would receive which report
 
 `grade check` must be clean. A `needs_human` is not something to fix by changing the score: leave it
 and tell the human which PDF and which item. `report csv` refuses to run while anything is unfinished;
-once it runs, say which file it wrote and how many students were scored and left blank.
+once it runs, say which file it wrote and how many students were scored, kept and left blank.
 
 If `grade status` calls a submission `preexisting`, leave it alone: the roster already holds a score
 and the ledger has no record. The export keeps that cell and names it; do not grade it again.
