@@ -47,7 +47,9 @@ When the printed number differs, cite the file's index and mention the other —
 ## The loop
 
 1. **Check the folder.** `eyeliner rubric check` must pass; `eyeliner submissions check` lists
-   PDFs nobody is mapped to and students who did not submit.
+   PDFs nobody is mapped to and students who did not submit. When the folder does not set
+   `[gradebook] column`, add `--column "<the column>"` to `submissions check`, `grade check` and
+   `grade status`, so a score already in the roster is recognized.
 2. **Map each PDF.** Read page 1 and note every submitter's name. Then, for each name:
    `eyeliner gradebook find "<name>"`. If it returns more than one student, never pick one: leave
    that PDF unmapped and go on to the next, so one doubtful cover page does not stall the run. Record
@@ -62,10 +64,12 @@ When the printed number differs, cite the file's index and mention the other —
 4. **Finish.** `eyeliner grade check` must exit 0; `eyeliner grade summary` shows the totals and
    each submission's members.
    `eyeliner grade status` lists what is still open — the items with no record, and the ones
-   waiting on a person — and a resumed run starts there.
+   waiting on a person — and a resumed run starts there. A submission it calls `preexisting` is not
+   open: the roster already holds a score and the ledger has no record, so leave it alone; the export
+   keeps that cell and names it.
 5. **Export.** `eyeliner report csv --column "<the column>"` writes the filled gradebook;
-   `eyeliner report docs` writes one report per student; `eyeliner canvas send` is a dry run
-   that shows who would receive which report.
+   `eyeliner report docs` (same `--column` when the policy names none) writes one report per student;
+   `eyeliner canvas send` is a dry run that shows who would receive which report.
 
 ## Hard rules
 

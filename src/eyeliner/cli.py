@@ -39,12 +39,13 @@ from pathlib import Path
 
 from eyeliner import __version__
 from eyeliner.gradebook import (
+    Column,
     Gradebook,
     GradebookError,
     load_gradebook,
 )
 from eyeliner.policy import Policy, PolicyError, load_policy
-from eyeliner.report import Existing, existing_cells, fill_gradebook
+from eyeliner.report import Existing, existing_cells, fill_gradebook, kept_rows, preexisting_rows
 from eyeliner.reports import build_reports, write_reports
 from eyeliner.rubric import (
     Rubric,
@@ -59,6 +60,7 @@ from eyeliner.scoring import (
     STATUSES,
     Record,
     ScoringError,
+    SubmissionTotal,
     append_ledger,
     drift,
     item_stamps,
@@ -121,6 +123,63 @@ def _fail(message: str, code: int = 2) -> int:
     print(f"{PREFIX} {message}", file=sys.stderr)
 
     return code
+
+
+def _roster_column(world: World, name: str | None = None) -> Column | None:
+    """The column this run reads, or None when the folder has not named one."""
+    query = name or world.policy.section("gradebook")["column"]
+
+    if not query:
+        return None
+
+    try:
+        return world.gradebook.column(query)
+
+    except GradebookError:
+        return None
+
+
+def _preexisting_rows(
+    world: World, ledger: list[Record], name: str | None = None
+) -> list[SubmissionTotal]:
+    """Submissions the ledger has never seen, whose roster cell already holds a value."""
+    column = _roster_column(world, name)
+
+    if column is None:
+        return []
+
+    rules = world.policy.section("gradebook")
+    rows = totals(ledger, world.rubric, world.submissions)
+
+    return preexisting_rows(world.gradebook, column, rows, rules["existing"])
+
+
+def _kept_rows(
+    world: World, ledger: list[Record], name: str | None = None
+) -> list[SubmissionTotal]:
+    """Submissions whose roster cell `keep` leaves as it is, although the ledger says otherwise."""
+    column = _roster_column(world, name)
+
+    if column is None:
+        return []
+
+    rules = world.policy.section("gradebook")
+    rows = totals(ledger, world.rubric, world.submissions)
+
+    return kept_rows(
+        world.gradebook, column, rows, rules["existing"], rules["existing_conflict"]
+    )
+
+
+def _prior_line(row: SubmissionTotal, gradebook: Gradebook, column: Column) -> str:
+    """`1001 (alice 85; bob blank)` — every member, so a gap is visible."""
+    parts = []
+
+    for student in row.submission.students:
+        value = gradebook.value(column.index, student.login)
+        parts.append(f"{student.login} {value}" if value else f"{student.login} blank")
+
+    return f"{row.submission.id} ({'; '.join(parts)})"
 
 
 def _context(root: Path) -> tuple[Policy, Rubric] | None:
@@ -468,7 +527,7 @@ def run_submissions_map(world: World, submission: str, logins: list[str]) -> int
     return 0
 
 
-def run_submissions_check(world: World) -> int:
+def run_submissions_check(world: World, column_name: str | None = None) -> int:
     found, unsubmitted = problems(world.policy, world.gradebook, world.mapping)
 
     for student in unsubmitted[:10]:
@@ -476,6 +535,23 @@ def run_submissions_check(world: World) -> int:
 
     if len(unsubmitted) > 10:
         print(f"{PREFIX} ... and {len(unsubmitted) - 10} more without a submission")
+
+    ledger_path = world.policy.resolve(world.policy.section("grading")["ledger"])
+
+    try:
+        ledger = read_ledger(ledger_path)
+
+    except ScoringError:
+        ledger = []
+
+    column = _roster_column(world, column_name)
+
+    if column is not None:
+        for row in _preexisting_rows(world, ledger, column_name):
+            print(
+                f"{PREFIX} {_prior_line(row, world.gradebook, column)} already in the roster; "
+                "the ledger has no record"
+            )
 
     if found:
         print(f"{PREFIX} FAIL - {len(found)} problem(s):", file=sys.stderr)
@@ -622,7 +698,7 @@ def run_grade_record(world: World, arguments: argparse.Namespace) -> int:
     return 0
 
 
-def run_grade_check(world: World, ledger_override: Path | None) -> int:
+def run_grade_check(world: World, ledger_override: Path | None, column_name: str | None = None) -> int:
     path = ledger_override or world.policy.resolve(world.policy.section("grading")["ledger"])
 
     try:
@@ -642,12 +718,15 @@ def run_grade_check(world: World, ledger_override: Path | None) -> int:
         return 1
 
     grading = world.policy.section("grading")
+    prior = _preexisting_rows(world, ledger, column_name)
+    prior_ids = {row.submission.id for row in prior}
     found = validate(
         ledger,
         world.rubric,
         world.submissions,
         require_evidence=grading["require_evidence"],
         require_all_items=grading["require_all_items"],
+        skip=prior_ids,
     )
 
     if found:
@@ -661,12 +740,20 @@ def run_grade_check(world: World, ledger_override: Path | None) -> int:
     for warning in drift(ledger, world.rubric):
         print(f"{PREFIX} warning: {warning}")
 
+    column = _roster_column(world, column_name)
+
+    if prior and column is not None:
+        print(f"{PREFIX} left {len(prior)} submission(s) alone, already in the roster:")
+
+        for row in prior:
+            print(f"  {_prior_line(row, world.gradebook, column)}")
+
     print(f"{PREFIX} OK - {summary_line(totals(ledger, world.rubric, world.submissions), world.rubric)}")
 
     return 0
 
 
-def run_grade_summary(world: World) -> int:
+def run_grade_summary(world: World, column_name: str | None = None) -> int:
     path = world.policy.resolve(world.policy.section("grading")["ledger"])
 
     try:
@@ -675,8 +762,18 @@ def run_grade_summary(world: World) -> int:
     except ScoringError as error:
         return _fail(str(error))
 
+    prior_ids = {row.submission.id for row in _preexisting_rows(world, ledger, column_name)}
+
     for row in totals(ledger, world.rubric, world.submissions):
-        state = "complete" if row.complete else "open"
+        if row.submission.id in prior_ids:
+            state = "preexisting"
+
+        elif row.complete:
+            state = "complete"
+
+        else:
+            state = "open"
+
         members = ", ".join(student.login for student in row.submission.students)
         print(
             f"{row.submission.id:<14} {fmt(row.scored_points):>6} / {fmt(world.rubric.total_points):<6} "
@@ -688,7 +785,7 @@ def run_grade_summary(world: World) -> int:
     return 0
 
 
-def run_grade_status(world: World, as_json: bool) -> int:
+def run_grade_status(world: World, as_json: bool, column_name: str | None = None) -> int:
     """What is still open, in the shape a fan-out harness can act on."""
     path = world.policy.resolve(world.policy.section("grading")["ledger"])
 
@@ -705,18 +802,20 @@ def run_grade_status(world: World, as_json: bool) -> int:
 
     rules = world.policy.section("gradebook")
     rows = {row.submission.id: row for row in totals(ledger, world.rubric, world.submissions)}
-    column = None
+    column = _roster_column(world, column_name)
+    prior: list[SubmissionTotal] = []
+    prior_ids: set[str] = set()
 
-    if rules["column"]:
-        try:
-            column = world.gradebook.column(rules["column"])
-
-        except GradebookError:
-            column = None
+    if column is not None:
+        prior = preexisting_rows(world.gradebook, column, list(rows.values()), rules["existing"])
+        prior_ids = {row.submission.id for row in prior}
 
     entries = []
 
     for submission in world.submissions:
+        if submission.id in prior_ids:
+            continue
+
         missing = [
             item.id
             for item in world.rubric.items
@@ -778,6 +877,32 @@ def run_grade_status(world: World, as_json: bool) -> int:
             }
         )
 
+    preexisting = []
+
+    if column is not None:
+        for row in prior:
+            scores = []
+            blank = []
+
+            for student in row.submission.students:
+                value = world.gradebook.value(column.index, student.login)
+
+                if value:
+                    scores.append({"login": student.login, "roster": value})
+
+                else:
+                    blank.append(student.login)
+
+            preexisting.append(
+                {
+                    "submission": row.submission.id,
+                    "path": str(row.submission.path),
+                    "students": [student.login for student in row.submission.students],
+                    "scores": scores,
+                    "blank": blank,
+                }
+            )
+
     unmapped = [
         {"submission": path.stem, "path": str(path)}
         for path in scan(world.policy)
@@ -787,7 +912,12 @@ def run_grade_status(world: World, as_json: bool) -> int:
     if as_json:
         print(
             json.dumps(
-                {"complete": not entries and not unmapped, "submissions": entries, "unmapped": unmapped},
+                {
+                    "complete": not entries and not unmapped,
+                    "submissions": entries,
+                    "preexisting": preexisting,
+                    "unmapped": unmapped,
+                },
                 indent=2,
             )
         )
@@ -800,6 +930,14 @@ def run_grade_status(world: World, as_json: bool) -> int:
             f"missing: {', '.join(entry['missing']) or '-'}  "
             f"needs_human: {', '.join(entry['needs_human']) or '-'}  "
             f"roster: {entry['roster']}"
+        )
+
+    for entry in preexisting:
+        parts = [f"{score['login']} {score['roster']}" for score in entry["scores"]]
+        parts.extend(f"{login} blank" for login in entry["blank"])
+        print(
+            f"{PREFIX} preexisting {entry['submission']} ({', '.join(entry['students'])}): "
+            f"{'; '.join(parts)} — left alone"
         )
 
     if unmapped:
@@ -840,7 +978,10 @@ def run_report_csv(world: World, column_name: str | None, out: Path | None) -> i
         return _fail(str(error))
 
     rows = totals(ledger, world.rubric, world.submissions)
-    unfinished = [row for row in rows if not row.resolved]
+    gradebook_rules = world.policy.section("gradebook")
+    prior = preexisting_rows(world.gradebook, column, rows, gradebook_rules["existing"])
+    prior_ids = {row.submission.id for row in prior}
+    unfinished = [row for row in rows if not row.resolved and row.submission.id not in prior_ids]
 
     if unfinished:
         print(f"{PREFIX} refused: {len(unfinished)} submission(s) are not finished", file=sys.stderr)
@@ -861,6 +1002,7 @@ def run_report_csv(world: World, column_name: str | None, out: Path | None) -> i
         world.submissions,
         require_evidence=grading["require_evidence"],
         require_all_items=grading["require_all_items"],
+        skip=prior_ids,
     )
 
     if invalid:
@@ -871,9 +1013,14 @@ def run_report_csv(world: World, column_name: str | None, out: Path | None) -> i
 
         return 1
 
-    gradebook_rules = world.policy.section("gradebook")
-    already = existing_cells(world.gradebook, column, rows, gradebook_rules["existing"])
+    already = [
+        cell
+        for cell in existing_cells(world.gradebook, column, rows, gradebook_rules["existing"])
+        if cell.submission not in prior_ids
+    ]
     conflicts = [cell for cell in already if cell.is_conflict(gradebook_rules["existing"])]
+    kept: list[Existing] = []
+    skip = set(prior_ids)
 
     if conflicts and gradebook_rules["existing_conflict"] == "refuse":
         print(
@@ -889,33 +1036,57 @@ def run_report_csv(world: World, column_name: str | None, out: Path | None) -> i
             )
 
         print(
-            '  empty those cells, or set [gradebook] existing_conflict = "report" to replace them',
+            '  empty those cells, set [gradebook] existing_conflict = "keep" to leave them, '
+            'or "report" to replace them',
             file=sys.stderr,
         )
 
         return 1
 
-    fill_gradebook(world.gradebook, name, ledger, world.rubric, world.submissions)
+    if conflicts and gradebook_rules["existing_conflict"] == "keep":
+        kept = conflicts
+        skip.update(cell.submission for cell in conflicts)
+
+    fill_gradebook(world.gradebook, name, ledger, world.rubric, world.submissions, skip=skip)
 
     destination = out or world.policy.resolve(world.policy.section("report")["out"])
 
     world.gradebook.write(destination)
 
-    _, unsubmitted = problems(world.policy, world.gradebook, world.mapping)
-    scored = sum(len(row.submission.students) for row in rows)
+    scored = sum(
+        1
+        for student in world.gradebook.students
+        if world.gradebook.value(column.index, student.login)
+    )
+    blank = len(world.gradebook.students) - scored
     print(f"{PREFIX} wrote {destination}")
-    print(f"{PREFIX} column '{column.name}': {scored} student(s) scored, {len(unsubmitted)} blank")
+    print(f"{PREFIX} column '{column.name}': {scored} student(s) scored, {blank} blank")
 
     for cell in already:
+        if cell.submission in skip:
+            continue
+
         if not cell.agrees():
             print(f"{PREFIX} replaced {cell.login} ({cell.submission}): {cell.value} -> {fmt(cell.total)}")
+
+    for cell in kept:
+        print(
+            f"{PREFIX} kept {cell.login} ({cell.submission}): the roster says {cell.value}, "
+            f"the ledger says {fmt(cell.total)}; the whole submission was left alone"
+        )
+
+    for row in prior:
+        print(
+            f"{PREFIX} left {_prior_line(row, world.gradebook, column)} alone: "
+            "already in the roster; the ledger has no record"
+        )
 
     print(f"{PREFIX} the roster was not touched; it is the record of what came in")
 
     return 0
 
 
-def run_report_docs(world: World) -> int:
+def run_report_docs(world: World, column_name: str | None = None) -> int:
     path = world.policy.resolve(world.policy.section("grading")["ledger"])
 
     try:
@@ -925,12 +1096,31 @@ def run_report_docs(world: World) -> int:
         return _fail(str(error))
 
     folder = world.policy.resolve(world.policy.section("report")["reports_dir"])
-    reports = build_reports(ledger, world.rubric, world.submissions)
+    prior = _preexisting_rows(world, ledger, column_name)
+    kept = _kept_rows(world, ledger, column_name)
+    left_alone = {row.submission.id for row in [*prior, *kept]}
+    reports = build_reports(ledger, world.rubric, world.submissions, skip=left_alone)
 
     for written in write_reports(folder, reports):
         print(f"{PREFIX} wrote {written}")
 
     print(f"{PREFIX} {len(reports)} student report(s) in {folder}")
+
+    column = _roster_column(world, column_name)
+
+    if prior and column is not None:
+        for row in prior:
+            print(
+                f"{PREFIX} no report for {_prior_line(row, world.gradebook, column)}: "
+                "already in the roster; the ledger has no record"
+            )
+
+    if kept and column is not None:
+        for row in kept:
+            print(
+                f"{PREFIX} no report for {_prior_line(row, world.gradebook, column)}: "
+                f"the roster score was kept; the ledger says {fmt(row.scored_points)}"
+            )
 
     return 0
 
@@ -958,6 +1148,10 @@ def run_canvas_send(world: World, arguments: argparse.Namespace) -> int:
 
     canvas = world.policy.section("canvas")
     column = arguments.column or world.policy.section("gradebook")["column"]
+    prior = _preexisting_rows(world, ledger, column)
+    kept = _kept_rows(world, ledger, column)
+    left_alone = {row.submission.id for row in prior}
+    left_alone.update(row.submission.id for row in kept if row.resolved)
 
     return send_reports(
         rubric=world.rubric,
@@ -973,6 +1167,7 @@ def run_canvas_send(world: World, arguments: argparse.Namespace) -> int:
         delay_seconds=canvas["delay_seconds"],
         only=arguments.only,
         execute=arguments.execute,
+        skip=left_alone,
     )
 
 
@@ -1061,6 +1256,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     check = submissions_actions.add_parser("check", help="is every PDF mapped exactly once?")
     check.add_argument("--root", **root)
+    check.add_argument("--column", default=None, help="the roster column, when the policy names none")
 
     grade = commands.add_parser("grade", help="the ledger")
     grade_actions = grade.add_subparsers(dest="action", required=True)
@@ -1092,12 +1288,16 @@ def build_parser() -> argparse.ArgumentParser:
     check = grade_actions.add_parser("check", help="validate the ledger against the rubric")
     check.add_argument("--root", **root)
     check.add_argument("--ledger", type=Path, default=None, help="a ledger file to check")
+    check.add_argument("--column", default=None, help="the roster column, when the policy names none")
+
     summary = grade_actions.add_parser("summary", help="one line per submission")
     summary.add_argument("--root", **root)
+    summary.add_argument("--column", default=None, help="the roster column, when the policy names none")
 
     status = grade_actions.add_parser("status", help="what is still open, one entry per submission")
     status.add_argument("--root", **root)
     status.add_argument("--json", action="store_true", help="machine-readable, for a fan-out runner")
+    status.add_argument("--column", default=None, help="the roster column, when the policy names none")
 
     report = commands.add_parser("report", help="fill the gradebook and write grading reports")
     report_actions = report.add_subparsers(dest="action", required=True)
@@ -1111,6 +1311,7 @@ def build_parser() -> argparse.ArgumentParser:
         "docs", help="one grading report per student, under grades/reports/"
     )
     docs.add_argument("--root", **root)
+    docs.add_argument("--column", default=None, help="the roster column, when the policy names none")
 
     canvas = commands.add_parser(
         "canvas", help="attach each student's grading report to their Canvas submission"
@@ -1186,25 +1387,25 @@ def main(argv: list[str] | None = None) -> int:
         if arguments.action == "map":
             return run_submissions_map(world, arguments.submission, arguments.students)
 
-        return run_submissions_check(world)
+        return run_submissions_check(world, arguments.column)
 
     if arguments.command == "grade":
         if arguments.action == "record":
             return run_grade_record(world, arguments)
 
         if arguments.action == "check":
-            return run_grade_check(world, arguments.ledger)
+            return run_grade_check(world, arguments.ledger, arguments.column)
 
         if arguments.action == "status":
-            return run_grade_status(world, arguments.json)
+            return run_grade_status(world, arguments.json, arguments.column)
 
-        return run_grade_summary(world)
+        return run_grade_summary(world, arguments.column)
 
     if arguments.command == "report":
         if arguments.action == "csv":
             return run_report_csv(world, arguments.column, arguments.out)
 
-        return run_report_docs(world)
+        return run_report_docs(world, arguments.column)
 
     if arguments.command == "canvas":
         return run_canvas_send(world, arguments)

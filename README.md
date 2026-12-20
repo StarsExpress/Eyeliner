@@ -11,7 +11,7 @@
   <a href="https://github.com/StarsExpress/Eyeliner/actions/workflows/ci.yml"><img src="https://github.com/StarsExpress/Eyeliner/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
   <a href="https://www.python.org"><img src="https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.13-3776AB" alt="Python 3.10 to 3.13"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2EA043" alt="License: MIT"></a>
-  <a href="https://github.com/StarsExpress/Eyeliner/releases"><img src="https://img.shields.io/badge/version-0.9.0-blue" alt="Version 0.9.0"></a>
+  <a href="https://github.com/StarsExpress/Eyeliner/releases"><img src="https://img.shields.io/badge/version-0.10.0-blue" alt="Version 0.10.0"></a>
 </p>
 
 <!-- The version badge moves with src/eyeliner/__init__.py's __version__. -->
@@ -95,6 +95,9 @@ grading-folder/
 7. **The download is not the output.** `roster/roster.csv` is what came in; the filled table is
    `grades/grades.csv`, and nothing writes back over the roster.
 8. **Leave the next grader room.** What is built, what is not, and why are written down, not implied.
+9. **A score already in the roster is not silently replaced.** A submission the ledger has never seen
+   keeps its cell and is named; a disagreement is refused, kept, or replaced only by an explicit
+   `[gradebook] existing_conflict`.
 
 ## Status
 
@@ -115,16 +118,16 @@ Python 3.10 or newer. Install the engine, pinned to a tag, so everyone grading a
 version:
 
 ```
-pip install "git+https://github.com/StarsExpress/Eyeliner@v0.9.0"   # Or: pip install -e . from a checkout.
+pip install "git+https://github.com/StarsExpress/Eyeliner@v0.10.0"   # Or: pip install -e . from a checkout.
 ```
 
 Put the pinned line in the grading folder's `requirements-dev.txt` so every grader gets the same
 version. In that file the line is written
-`eyeliner @ git+https://github.com/StarsExpress/Eyeliner@v0.9.0`.
+`eyeliner @ git+https://github.com/StarsExpress/Eyeliner@v0.10.0`.
 
 > [!IMPORTANT]
 > The tag must exist where `pip` fetches from, or the install fails with "no matching distribution".
-> Publish it with the release (`git push origin v0.9.0`). This section is the only place that names
+> Publish it with the release (`git push origin v0.10.0`). This section is the only place that names
 > the current tag; other docs point here.
 
 When you release, change the tag here, `__version__` in
@@ -281,8 +284,14 @@ exist, is ambiguous, or is computed (`(read only)`) is refused with the candidat
 
 > [!IMPORTANT]
 > An unfinished submission, or a PDF nobody is mapped to, stops the export before a single cell is
-> written. A blank cell means "no submission", not "zero" — the engine will not write a zero for work
-> it never saw.
+> written. A blank cell means "no score", not "zero" — the engine will not write a zero for work it
+> never saw.
+
+A roster can arrive with part of the column already scored. A submission with no ledger record whose
+cell already holds a value is left alone and named; `grade check` does not wait for it, and
+`report docs` and `canvas send` produce nothing for it. A cell that disagrees with the ledger is
+refused by default, or kept/replaced when `[gradebook] existing_conflict` says so. See
+[GRADEBOOK.md](docs/GRADEBOOK.md).
 
 The number goes into the CSV; the reason goes to the student. `report docs` writes one grading report
 per student and `canvas send` attaches it to their submission. Both are described in

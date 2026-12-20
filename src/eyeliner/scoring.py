@@ -152,6 +152,7 @@ class SubmissionTotal:
     needs_human: int
     excluded: int
     uncovered: int = 0
+    recorded: int = 0
 
     @property
     def complete(self) -> bool:
@@ -255,6 +256,7 @@ def validate(
     *,
     require_evidence: bool = True,
     require_all_items: bool = True,
+    skip: set[str] | None = None,
 ) -> list[str]:
     """Every way the ledger disagrees with the rubric, the mapping or its own rules."""
     known = {submission.id for submission in submissions}
@@ -329,6 +331,9 @@ def validate(
 
     if require_all_items:
         for submission in submissions:
+            if skip and submission.id in skip:
+                continue
+
             missing = [
                 item.id
                 for item in rubric.items
@@ -414,6 +419,7 @@ def totals(
                 needs_human=sum(1 for record in own if record.status == "needs_human"),
                 excluded=sum(1 for record in own if record.status == "excluded"),
                 uncovered=sum(1 for record in own if record.status == "uncovered"),
+                recorded=len(own),
             )
         )
 

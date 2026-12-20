@@ -57,8 +57,15 @@ the report does not either — the item shows as ungraded and the export refuses
 eyeliner report docs
 ```
 
-Writes `grades/reports/<login>/` for every student on a mapped submission. This is the offline path:
-no network, no token, safe to run while grading is still in progress.
+Writes `grades/reports/<login>/` for every student on a mapped submission the ledger has a record
+for. This is the offline path: no network, no token, safe to run while grading is still in progress.
+When the policy does not set `[gradebook] column`, pass `--column` so a roster score already there is
+recognized and left alone.
+
+One case writes nothing: a submission the roster already scores and the ledger has never seen
+(`preexisting`), or one whose conflicting cell `existing_conflict = "keep"` leaves alone. The ledger's
+total is not the grade that stands, so a report from it would contradict the gradebook; the command
+names the student instead.
 
 ## Sending them to Canvas
 
@@ -84,6 +91,10 @@ Before anything is sent it refuses to run when:
 
 Reports are regenerated from the ledger immediately before sending, so what a student receives is
 never a copy from an earlier run.
+
+A preexisting submission, or a kept conflict, is skipped by `canvas send` for the same reason: no
+report exists for it, and the dry run names it. A kept conflict that is still unfinished is not
+skipped, so the run refuses the way the export would.
 
 ## Tokens, reruns and the state file
 

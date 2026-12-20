@@ -45,6 +45,10 @@ points at. Add a date only when a decision replaces an earlier one. Do not recor
 | `mapping.csv` lives in `roster/`, not at the root | It joins a PDF to a student in the roster; one directory then holds everything that says who is in this assignment. | `docs/POLICY.md` |
 | `init` creates `submissions/`, `roster/` and `grades/` | A TA's first command should either work or say what is missing; an empty scaffold is a better failure than a missing folder discovered one `exit 2` at a time. | `docs/QUICKSTART.md` |
 | No fallback for a 0.2.0 folder's root `grades.csv` | Reading two layouts would mean two answers to "where is the export". One breaking release, with the move written down, is cheaper than a permanent ambiguity. | `CHANGELOG.md` |
+| A score already in the roster and absent from the ledger is left alone, not graded | A person's score and the engine's score are two judgments; the roster one came first, and the export is a copy, so leaving it costs nothing while grading it would replace it silently. | `docs/GRADEBOOK.md` |
+| `keep` leaves a whole submission when any member conflicts | One PDF carries one total. Filling the blank members of a conflicting group would give one hand-in two different scores; naming the divergence is the honest result. | `docs/GRADEBOOK.md` |
+| A kept conflict gets no report and no Canvas comment | The report explains the ledger's total, and that total is not the grade that stands in the gradebook. Sending it would contradict the CSV. | `docs/GRADEBOOK.md`, `docs/REPORTS.md` |
+| `grade status` lists a preexisting submission apart from open work | It is not work: the ledger was never asked about it. Putting it in `submissions` would make an agent spend a run re-grading a scored hand-in. | `docs/GRADING-PROTOCOL.md` |
 | `rubric add-item` writes nothing when the file no longer adds up | A rubric whose items and total disagree makes every grade wrong in the same way; `--total` is the deliberate way to accept a new total, and a refusal is the cheap one. | `docs/RUBRIC-FORMAT.md`, `tests/test_cli.py` |
 
 ## 2. Rejected approaches (do not reopen without a new reason)
@@ -84,6 +88,9 @@ points at. Add a date only when a decision replaces an earlier one. Do not recor
   reviewer's eye is cheaper than that.
 - Embedding a PDF library so the engine reads the scans itself. Rendering and OCR are the agent's job;
   a library here would imply the engine is judging the work rather than checking the judgement.
+- Detecting a stale roster from the file's mtime. A roster is a snapshot: a score entered in Canvas
+  after the export is invisible whatever the file's date says, and a warning that fires on the wrong
+  files trains people to ignore it.
 - Filling every row of the target column with 0 before grading. It hides the difference between "not
   graded yet" and "graded as zero", which is the distinction the whole design protects.
 

@@ -236,8 +236,10 @@ def _check_gradebook(gradebook: dict[str, Any]) -> None:
     if gradebook["existing"] not in ("number", "any", "none"):
         raise PolicyError('gradebook.existing must be "number", "any" or "none"')
 
-    if gradebook["existing_conflict"] not in ("refuse", "report"):
-        raise PolicyError('gradebook.existing_conflict must be "refuse" or "report"')
+    if gradebook["existing_conflict"] not in ("refuse", "report", "keep"):
+        raise PolicyError(
+            'gradebook.existing_conflict must be "refuse", "report" or "keep"'
+        )
 
 
 def _check_meaning(data: dict[str, Any]) -> None:

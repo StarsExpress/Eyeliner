@@ -107,13 +107,15 @@ def build_jobs(
     reports_dir: Path,
     message: str,
     state: dict[str, dict],
+    skip: set[str] | None = None,
 ) -> list[Job]:
     rows = totals(ledger, rubric, submissions)
+    skipped = skip or set()
     unfinished = [
         f"{row.submission.id}: {row.items_scored}/{row.items_expected} items scored"
         + (f", {row.needs_human} needs_human" if row.needs_human else "")
         for row in rows
-        if not row.resolved
+        if not row.resolved and row.submission.id not in skipped
     ]
 
     if unfinished:
@@ -124,6 +126,9 @@ def build_jobs(
     jobs = []
 
     for row in rows:
+        if row.submission.id in skipped:
+            continue
+
         for student in row.submission.students:
             try:
                 canvas_id = int(student.canvas_id)
@@ -349,6 +354,7 @@ def send_reports(
     delay_seconds: float,
     only: str | None,
     execute: bool,
+    skip: set[str] | None = None,
     client_factory: Callable[[str, str, int], ReportClient] | None = None,
     log: Callable[[str], None] = print,
 ) -> int:
@@ -379,7 +385,8 @@ def send_reports(
 
         return EXIT_BAD_INPUT
 
-    grading_problems = validate(ledger, rubric, submissions)
+    left_alone = skip or set()
+    grading_problems = validate(ledger, rubric, submissions, skip=left_alone)
 
     if grading_problems:
         print(f"{PREFIX} the ledger has {len(grading_problems)} problem(s):", file=sys.stderr)
@@ -389,10 +396,19 @@ def send_reports(
 
         return EXIT_REFUSED
 
-    write_reports(reports_dir, build_reports(ledger, rubric, submissions))
+    write_reports(reports_dir, build_reports(ledger, rubric, submissions, skip=left_alone))
 
     try:
-        jobs = build_jobs(rubric, gradebook, submissions, ledger, reports_dir, message, state)
+        jobs = build_jobs(
+            rubric,
+            gradebook,
+            submissions,
+            ledger,
+            reports_dir,
+            message,
+            state,
+            skip=left_alone,
+        )
 
     except CanvasRefused as error:
         print(f"{PREFIX} {error}", file=sys.stderr)
@@ -405,11 +421,36 @@ def send_reports(
         return EXIT_BAD_INPUT
 
     selected = [job for job in jobs if only is None or job.login == only.lower()]
+    skipped_logins = {
+        student.login.lower()
+        for submission in submissions
+        if submission.id in left_alone
+        for student in submission.students
+    }
 
     if not selected:
+        if only is None:
+            log(f"{PREFIX} nothing to send")
+            return EXIT_OK
+
+        if only.lower() in skipped_logins:
+            log(f"{PREFIX} {only} is already in the roster; nothing to send")
+            return EXIT_OK
+
         print(f"{PREFIX} no student matches --only {only}", file=sys.stderr)
 
         return EXIT_BAD_INPUT
+
+    if left_alone:
+        named = [
+            f"{submission.id} ({', '.join(student.login for student in submission.students)})"
+            for submission in submissions
+            if submission.id in left_alone
+        ]
+        log(
+            f"{PREFIX} left {len(left_alone)} submission(s) alone, already in the roster: "
+            + ", ".join(named)
+        )
 
     pending = [job for job in selected if not job.already_sent]
     log(

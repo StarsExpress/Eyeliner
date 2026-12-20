@@ -22,6 +22,8 @@ eyeliner rubric show          # read this once, carefully, into context
 
 If `rubric check` fails, stop and report the error. Do not grade with a rubric that does not add up.
 If `submissions check` lists unmapped PDFs, map them first — an unmapped PDF cannot receive a score.
+When the folder does not set `[gradebook] column`, pass `--column "<the column>"` to
+`submissions check`, `grade check` and `grade status`; `report docs` takes it too.
 
 ## 1. Map each PDF to its students
 
@@ -113,6 +115,9 @@ eyeliner canvas send         # dry run: who would receive which report
 `grade check` must be clean. A `needs_human` is not something to fix by changing the score: leave it
 and tell the human which PDF and which item. `report csv` refuses to run while anything is unfinished;
 once it runs, say which file it wrote and how many students were scored and left blank.
+
+If `grade status` calls a submission `preexisting`, leave it alone: the roster already holds a score
+and the ledger has no record. The export keeps that cell and names it; do not grade it again.
 
 Do not run `canvas send --execute` unless a human explicitly asks: it posts a comment with the
 report on every student's Canvas submission.

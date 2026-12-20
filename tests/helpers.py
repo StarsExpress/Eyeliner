@@ -262,3 +262,17 @@ def full_ledger(root: Path) -> Path:
             record("1002", "citations", 2, evidence=""),
         ],
     )
+
+
+def second_submission_ledger(root: Path) -> Path:
+    """Only 1002 is graded, so 1001 can be tested as a roster-only score."""
+    return write_ledger(
+        root,
+        [
+            record("1002", "thesis", 12),
+            record("1002", "evidence", 12, evidence="p.2"),
+            record("1002", "structure", 10, deduction="correct"),
+            record("1002", "style", 4, evidence=""),
+            record("1002", "citations", 2, evidence=""),
+        ],
+    )
