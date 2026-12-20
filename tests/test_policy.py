@@ -69,6 +69,18 @@ def test_a_path_outside_the_assignment_is_refused(tmp_path: Path) -> None:
         load_policy(tmp_path)
 
 
+def test_a_report_template_outside_the_assignment_is_refused(tmp_path: Path) -> None:
+    make_assignment(tmp_path)
+    write(
+        tmp_path,
+        ".eyeliner/eyeliner.toml",
+        "[assignment]\nid = 'x'\n[report]\ntemplate = '../report.md'\n",
+    )
+
+    with pytest.raises(PolicyError, match="inside the assignment"):
+        load_policy(tmp_path)
+
+
 def test_engine_newer_than_installed_is_refused(tmp_path: Path) -> None:
     make_assignment(tmp_path)
     write(tmp_path, ".eyeliner/eyeliner.toml", "[assignment]\nid = 'x'\nengine = '>=99.0'\n")

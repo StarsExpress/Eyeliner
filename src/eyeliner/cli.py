@@ -36,6 +36,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from importlib.resources import files
 from pathlib import Path
+from string import Template
 
 from eyeliner import __version__
 from eyeliner.gradebook import (
@@ -46,7 +47,7 @@ from eyeliner.gradebook import (
 )
 from eyeliner.policy import Policy, PolicyError, load_policy
 from eyeliner.report import Existing, existing_cells, fill_gradebook, kept_rows, preexisting_rows
-from eyeliner.reports import build_reports, write_reports
+from eyeliner.reports import ReportTemplateError, build_reports, load_template, write_reports
 from eyeliner.rubric import (
     Rubric,
     RubricError,
@@ -137,6 +138,16 @@ def _roster_column(world: World, name: str | None = None) -> Column | None:
 
     except GradebookError:
         return None
+
+
+def _report_template(world: World) -> Template | None:
+    """The folder's Markdown page, or None when it uses the built-in one."""
+    relative = world.policy.section("report")["template"]
+
+    if not relative:
+        return None
+
+    return load_template(world.policy.resolve(relative))
 
 
 def _preexisting_rows(
@@ -1114,13 +1125,19 @@ def run_report_docs(world: World, column_name: str | None = None) -> int:
     except ScoringError as error:
         return _fail(str(error))
 
+    try:
+        template = _report_template(world)
+
+    except ReportTemplateError as error:
+        return _fail(str(error))
+
     folder = world.policy.resolve(world.policy.section("report")["reports_dir"])
     prior = _preexisting_rows(world, ledger, column_name)
     kept = _kept_rows(world, ledger, column_name)
     left_alone = {row.submission.id for row in [*prior, *kept]}
     reports = build_reports(ledger, world.rubric, world.submissions, skip=left_alone)
 
-    for written in write_reports(folder, reports):
+    for written in write_reports(folder, reports, template=template):
         print(f"{PREFIX} wrote {written}")
 
     print(f"{PREFIX} {len(reports)} student report(s) in {folder}")
@@ -1165,6 +1182,12 @@ def run_canvas_send(world: World, arguments: argparse.Namespace) -> int:
 
         return 1
 
+    try:
+        template = _report_template(world)
+
+    except ReportTemplateError as error:
+        return _fail(str(error))
+
     canvas = world.policy.section("canvas")
     column = arguments.column or world.policy.section("gradebook")["column"]
     prior = _preexisting_rows(world, ledger, column)
@@ -1187,6 +1210,7 @@ def run_canvas_send(world: World, arguments: argparse.Namespace) -> int:
         only=arguments.only,
         execute=arguments.execute,
         skip=left_alone,
+        template=template,
     )
 
 

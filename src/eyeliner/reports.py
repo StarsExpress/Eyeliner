@@ -5,9 +5,9 @@ submission's ledger records into two files per student — a Markdown page a per
 record a machine can check — and they are generated from the same records, so the number and its
 reason can never disagree.
 
-The shape follows what the coding half already ships: a table of every scored item with its evidence,
-then a longer section per item, then the total. Nothing here is invented at export time; if the ledger
-does not say it, the report does not either.
+The Markdown page is the built-in shape unless `[report] template` names a file. A template is
+rendered with `string.Template`: the engine supplies the two blocks that carry the scores and their
+evidence, and the template decides everything around them. The JSON record never changes.
 
     grades/reports/alice/grade_report.md
     grades/reports/alice/grade_report.json
@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from string import Template
 
 from eyeliner.gradebook import Student
 from eyeliner.rubric import Rubric, fmt
@@ -25,6 +26,54 @@ from eyeliner.submissions import Submission
 
 REPORT_MARKDOWN = "grade_report.md"
 REPORT_JSON = "grade_report.json"
+
+TEMPLATE_FIELDS = (
+    "assignment",
+    "rubric",
+    "rubric_version",
+    "rubric_label",
+    "submission",
+    "student_login",
+    "student_name",
+    "group",
+    "group_size",
+    "group_label",
+    "total",
+    "max_points",
+    "items_table",
+    "items_details",
+)
+REQUIRED_TEMPLATE_FIELDS = (
+    "student_name",
+    "total",
+    "max_points",
+    "items_table",
+    "items_details",
+)
+
+DEFAULT_TEMPLATE = """# Grading report — $student_name
+
+- **Assignment** $assignment
+- **Submission** $submission ($group_label)
+- **Rubric** $rubric_label
+- **Total** $total / $max_points
+
+## Scores
+
+$items_table
+
+## Details
+
+$items_details
+
+---
+
+_Scores come from the rubric item by item. A score with no evidence would be a guess, and this report has none._
+"""
+
+
+class ReportTemplateError(Exception):
+    """A report template is missing, unreadable or incomplete: the caller must stop."""
 
 
 def build_reports(
@@ -111,23 +160,79 @@ def _report(
     }
 
 
-def report_markdown(report: dict) -> str:
-    """The page a student reads: what each item was worth, and why it got what it got."""
+def _template_names(text: str, path: Path) -> set[str]:
+    """Every placeholder the template uses; an invalid `$` is refused here, not at render time."""
+    names: set[str] = set()
+
+    for match in Template.pattern.finditer(text):
+        if match.group("escaped"):
+            continue
+
+        if match.group("invalid") is not None:
+            raise ReportTemplateError(
+                f"{path}: invalid placeholder; write $$ for a literal dollar sign"
+            )
+
+        name = match.group("named") or match.group("braced")
+
+        if name:
+            names.add(name)
+
+    return names
+
+
+def load_template(path: Path) -> Template:
+    """Read and validate one report template, or stop with what is wrong."""
+    try:
+        text = path.read_text(encoding="utf-8")
+
+    except FileNotFoundError as error:
+        raise ReportTemplateError(
+            f"no report template at {path}: write the file or clear [report] template"
+        ) from error
+
+    except (OSError, UnicodeDecodeError) as error:
+        raise ReportTemplateError(f"cannot read the report template {path}: {error}") from error
+
+    names = _template_names(text, path)
+    unknown = sorted(names - set(TEMPLATE_FIELDS))
+
+    if unknown:
+        known = ", ".join(f"${name}" for name in TEMPLATE_FIELDS)
+        raise ReportTemplateError(
+            f"{path}: unknown placeholder(s) {', '.join(f'${name}' for name in unknown)} "
+            f"(known: {known})"
+        )
+
+    missing = [name for name in REQUIRED_TEMPLATE_FIELDS if name not in names]
+
+    if missing:
+        raise ReportTemplateError(
+            f"{path}: missing required placeholder(s) "
+            f"{', '.join(f'${name}' for name in missing)}"
+        )
+
+    template = Template(text)
+
+    try:
+        template.substitute({name: "" for name in TEMPLATE_FIELDS})
+
+    except (KeyError, ValueError) as error:
+        raise ReportTemplateError(f"{path}: invalid template: {error}") from error
+
+    return template
+
+
+def _report_fields(report: dict) -> dict[str, str]:
+    """The strings a template can place; the two blocks own the table and the item sections."""
     group = ", ".join(report["group"])
-    lines = [
-        f"# Grading report — {report['student']['name'] or report['student']['login']}",
-        "",
-        f"- **Assignment** {report['assignment']}",
-        f"- **Submission** {report['submission']} (group of {len(report['group'])}: {group})",
-        f"- **Rubric** {report['rubric']}"
-        + (f" v{report['rubric_version']}" if report["rubric_version"] else ""),
-        f"- **Total** {fmt(report['total'])} / {fmt(report['max_points'])}",
-        "",
-        "## Scores",
-        "",
+    size = len(report["group"])
+    version = report["rubric_version"]
+    table = [
         "| item | score | max | deduction | evidence |",
         "| --- | ---: | ---: | --- | --- |",
     ]
+    details = []
 
     for item in report["items"]:
         score = "—" if item["status"] != "scored" else fmt(item["points"])
@@ -139,50 +244,63 @@ def report_markdown(report: dict) -> str:
         else:
             deduction = ""
 
-        lines.append(
+        table.append(
             f"| {item['title']} | {score} | {fmt(item['max_points'])} | {deduction} "
             f"| {item['evidence'].strip() or '—'} |"
         )
 
-    lines.extend(["", "## Details", ""])
-
-    for item in report["items"]:
         if item["status"] == "scored":
             heading = f"### {item['title']} — {fmt(item['points'])} / {fmt(item['max_points'])}"
 
         else:
             heading = f"### {item['title']} — {item['status'].replace('_', ' ')}"
 
-        lines.extend([heading, ""])
+        section = [heading, ""]
 
-        if item["deduction"] is not None and item["deduction"].get("points") is not None:
-            lines.extend(
-                [f"**Deduction** `{item['deduction']['id']}` "
-                 f"(−{fmt(item['deduction']['points'])})", ""]
+        if band is not None and band.get("points") is not None:
+            section.extend(
+                [f"**Deduction** `{band['id']}` (−{fmt(band['points'])})", ""]
             )
 
         if item["evidence"]:
-            lines.extend([f"**Evidence** {item['evidence'].strip()}", ""])
+            section.extend([f"**Evidence** {item['evidence'].strip()}", ""])
 
-        if item["graded_under"] and item["graded_under"] != report["rubric_version"]:
-            lines.extend([f"**Graded under** rubric v{item['graded_under']}", ""])
+        if item["graded_under"] and item["graded_under"] != version:
+            section.extend([f"**Graded under** rubric v{item['graded_under']}", ""])
 
         if item["rationale"]:
-            lines.extend([item["rationale"].strip(), ""])
+            section.extend([item["rationale"].strip(), ""])
 
-    lines.extend(
-        [
-            "---",
-            "",
-            "_Scores come from the rubric item by item. A score with no evidence would be a guess, "
-            "and this report has none._",
-        ]
-    )
+        details.append("\n".join(section).rstrip())
 
-    return "\n".join(lines).rstrip() + "\n"
+    return {
+        "assignment": report["assignment"],
+        "rubric": report["rubric"],
+        "rubric_version": version,
+        "rubric_label": f"{report['rubric']} v{version}" if version else report["rubric"],
+        "submission": report["submission"],
+        "student_login": report["student"]["login"],
+        "student_name": report["student"]["name"] or report["student"]["login"],
+        "group": group,
+        "group_size": str(size),
+        "group_label": f"group of {size}: {group}",
+        "total": fmt(report["total"]),
+        "max_points": fmt(report["max_points"]),
+        "items_table": "\n".join(table),
+        "items_details": "\n\n".join(details),
+    }
 
 
-def write_reports(folder: Path, reports: list[dict]) -> list[Path]:
+def report_markdown(report: dict, template: Template | None = None) -> str:
+    """The page a student reads: what each item was worth, and why it got what it got."""
+    chosen = template or Template(DEFAULT_TEMPLATE)
+
+    return chosen.substitute(_report_fields(report)).rstrip() + "\n"
+
+
+def write_reports(
+    folder: Path, reports: list[dict], *, template: Template | None = None
+) -> list[Path]:
     """Write `<folder>/<login>/grade_report.md` and `.json`, one folder per student."""
     written = []
 
@@ -191,7 +309,7 @@ def write_reports(folder: Path, reports: list[dict]) -> list[Path]:
         target.mkdir(parents=True, exist_ok=True)
 
         markdown = target / REPORT_MARKDOWN
-        markdown.write_text(report_markdown(report), encoding="utf-8")
+        markdown.write_text(report_markdown(report, template), encoding="utf-8")
         written.append(markdown)
 
         record = target / REPORT_JSON

@@ -15,7 +15,7 @@
 [assignment]
 id = "essay-1"                # the assignment this policy grades
 total_points = 0              # 0 = take it from the rubric (totals differ per assignment)
-engine = ">=0.10.1"            # the release this policy was written for
+engine = ">=0.11.0"            # the release this policy was written for
 
 [rubric]
 path = ".eyeliner/rubric.toml"    # the rubric an agent reads and the ledger is checked against
@@ -39,6 +39,7 @@ allow_partial_credit = true
 [report]
 out = "grades/grades.csv"          # the same table with that one column filled
 reports_dir = "grades/reports"     # one grading report per student
+template = ""                      # optional Markdown page; empty = the built-in report
 
 [canvas]
 base_url = ""                      # required by `canvas send`: https://<your-school>.instructure.com

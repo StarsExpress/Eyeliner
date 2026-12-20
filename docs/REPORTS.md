@@ -51,6 +51,63 @@ The JSON record holds the same data with the keys a script can rely on:
 Nothing is invented at export time. If the ledger does not record a score, an evidence or a reason,
 the report does not either — the item shows as ungraded and the export refuses to finish.
 
+## A folder's own page
+
+`[report] template` names a Markdown file inside the grading folder. Empty means the built-in page:
+
+```toml
+[report]
+template = ".eyeliner/report.md"
+```
+
+The file is rendered with Python's `string.Template`: `$name` and `${name}` are placeholders, and
+`$$` is a literal `$`. It is not a template language — there are no loops, conditionals or includes.
+The engine renders the two blocks that carry the score and its evidence, and the template decides
+everything around them.
+
+```markdown
+# $student_name — $assignment
+
+**$total / $max_points**
+
+## Scores
+
+$items_table
+
+## Details
+
+$items_details
+
+_Course policy: late work is not accepted._
+```
+
+| placeholder | value |
+|---|---|
+| `$assignment` | the rubric assignment, else the rubric id |
+| `$rubric` | the rubric id |
+| `$rubric_version` | the rubric version, empty when unset |
+| `$rubric_label` | the rubric id, plus ` v<version>` when set |
+| `$submission` | the submission id |
+| `$student_login` | the student's SIS login |
+| `$student_name` | the Canvas name, falling back to the login |
+| `$group` | the group's names, comma-separated |
+| `$group_size` | the number of members |
+| `$group_label` | `group of <n>: <names>` |
+| `$total` | the submission total |
+| `$max_points` | the rubric total |
+| `$items_table` | the Scores table, without its `##` heading |
+| `$items_details` | the `###` item sections, without their `##` heading |
+
+A template must use `$student_name`, `$total`, `$max_points`, `$items_table` and `$items_details`; a
+page that hides the table or the reasoning is refused. The two blocks do not include their headings,
+so the template owns `## Scores` and `## Details`.
+
+A configured template that is missing, unreadable, uses an unknown placeholder or omits a required
+one stops `report docs` and `canvas send` with exit `2`, before any report is written. The point is
+that a typo must not reach a student. `grade_report.json` is unaffected; only the Markdown page is
+templated. `canvas send` attaches the rendered page, and `[canvas] message` still only controls the
+comment prefix.
+
 ## Generating them
 
 ```

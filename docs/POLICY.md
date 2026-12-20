@@ -11,7 +11,7 @@ hold shared values. The schema with defaults is `SCHEMA` in `src/eyeliner/policy
 | key | default | meaning |
 | --- | --- | --- |
 | `id` | **required** | the assignment this policy grades |
-| `engine` | `""` | minimum `eyeliner` version, as `>=0.10.1`; a policy written for a newer engine stops here |
+| `engine` | `""` | minimum `eyeliner` version, as `>=0.11.0`; a policy written for a newer engine stops here |
 | `total_points` | `0` | `0` means "take it from the rubric"; any other value must equal the rubric's total |
 
 ## `[rubric]`
@@ -57,6 +57,7 @@ the only place a PDF meets a person, and it is checked before anything is scored
 | --- | --- | --- |
 | `out` | `grades/grades.csv` | where the filled gradebook goes when `--out` is not given |
 | `reports_dir` | `grades/reports` | one `<login>/grade_report.md` and `.json` per student |
+| `template` | `""` | optional Markdown page for the report, inside the folder; empty uses the built-in page |
 
 ## `[canvas]`
 

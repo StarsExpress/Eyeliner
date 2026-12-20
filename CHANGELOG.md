@@ -3,6 +3,21 @@
 Every release is a git tag, and every grading folder pins one. Read the entry for the version you are
 upgrading to before you re-run anything on a folder that already has grades in it.
 
+## 0.11.0
+
+### Added
+
+- **`[report] template` lets an assignment replace the Markdown report page.** The file is rendered
+  with `string.Template`; `$items_table` and `$items_details` carry the scores and the reasoning, and
+  `$student_name`, `$total` and `$max_points` are required too. `grade_report.json` is unchanged.
+- The built-in page is the default: an empty `template`, or none at all, writes exactly what 0.10.1
+  wrote.
+
+### Notes
+
+- A configured template that is missing, unreadable, or uses a missing or unknown placeholder stops
+  `report docs` and `canvas send` with exit `2` before any report is written.
+
 ## 0.10.1
 
 ### Fixed
