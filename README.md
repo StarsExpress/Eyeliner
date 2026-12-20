@@ -11,7 +11,7 @@
   <a href="https://github.com/StarsExpress/Eyeliner/actions/workflows/ci.yml"><img src="https://github.com/StarsExpress/Eyeliner/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
   <a href="https://www.python.org"><img src="https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.13-3776AB" alt="Python 3.10 to 3.13"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2EA043" alt="License: MIT"></a>
-  <a href="https://github.com/StarsExpress/Eyeliner/releases"><img src="https://img.shields.io/badge/version-0.11.0-blue" alt="Version 0.11.0"></a>
+  <a href="https://github.com/StarsExpress/Eyeliner/releases"><img src="https://img.shields.io/badge/version-0.12.0-blue" alt="Version 0.12.0"></a>
 </p>
 
 <!-- The version badge moves with src/eyeliner/__init__.py's __version__. -->
@@ -122,16 +122,16 @@ plugin for the agent you use (optional).
 Install it pinned to a tag, so everyone grading a folder runs the same version:
 
 ```
-pip install "git+https://github.com/StarsExpress/Eyeliner@v0.11.0"   # Or: pip install -e . from a checkout.
+pip install "git+https://github.com/StarsExpress/Eyeliner@v0.12.0"   # Or: pip install -e . from a checkout.
 ```
 
 Put the pinned line in the grading folder's `requirements-dev.txt` so every grader gets the same
 version. In that file the line is written
-`eyeliner @ git+https://github.com/StarsExpress/Eyeliner@v0.11.0`.
+`eyeliner @ git+https://github.com/StarsExpress/Eyeliner@v0.12.0`.
 
 > [!IMPORTANT]
 > The tag must exist where `pip` fetches from, or the install fails with "no matching distribution".
-> Publish it with the release (`git push origin v0.11.0`). This section is the only place that names
+> Publish it with the release (`git push origin v0.12.0`). This section is the only place that names
 > the current tag; other docs point here.
 
 When you release, change the tag here, `__version__` in
