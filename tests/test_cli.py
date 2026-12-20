@@ -1021,6 +1021,32 @@ def test_submissions_check_names_a_preexisting_score(tmp_path: Path, capsys) -> 
     assert "1001 (alice 85; bob blank) already in the roster" in capsys.readouterr().out
 
 
+def test_canvas_send_can_attach_only_markdown(tmp_path: Path) -> None:
+    make_assignment(
+        tmp_path,
+        policy=POLICY + '\n[canvas]\nbase_url = "https://example.invalid"\n',
+    )
+    full_ledger(tmp_path)
+
+    assert main(["canvas", "send", "--root", str(tmp_path), "--format", "md"]) == 0
+
+    assert (tmp_path / "grades/reports/alice/grade_report.md").is_file()
+    assert not (tmp_path / "grades/reports/alice/grade_report.json").exists()
+
+
+def test_canvas_send_can_attach_only_json(tmp_path: Path) -> None:
+    make_assignment(
+        tmp_path,
+        policy=POLICY + '\n[canvas]\nbase_url = "https://example.invalid"\n',
+    )
+    full_ledger(tmp_path)
+
+    assert main(["canvas", "send", "--root", str(tmp_path), "--format", "json"]) == 0
+
+    assert not (tmp_path / "grades/reports/alice/grade_report.md").exists()
+    assert (tmp_path / "grades/reports/alice/grade_report.json").is_file()
+
+
 def test_canvas_send_leaves_a_preexisting_submission_alone(tmp_path: Path, capsys) -> None:
     make_assignment(
         tmp_path,

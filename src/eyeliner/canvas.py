@@ -2,7 +2,7 @@
 
 Grades travel through the filled CSV (`report csv`). This command does one more thing: it puts the
 report that explains the grade where the student will actually look for it — on the submission, as a
-comment with the Markdown page and the JSON record attached.
+comment with whichever report files are present — the Markdown page, the JSON record, or both.
 
 Reports are regenerated from the ledger immediately before sending, so the file a student receives
 cannot be a stale copy from an earlier run.
@@ -109,6 +109,7 @@ def build_jobs(
     message: str,
     state: dict[str, dict],
     skip: set[str] | None = None,
+    formats: tuple[str, ...] = (REPORT_MARKDOWN, REPORT_JSON),
 ) -> list[Job]:
     rows = totals(ledger, rubric, submissions)
     skipped = skip or set()
@@ -140,12 +141,14 @@ def build_jobs(
                 ) from None
 
             target = reports_dir / student.login
-            files = (target / REPORT_MARKDOWN, target / REPORT_JSON)
-            missing = [path.name for path in files if not path.is_file()]
+            files = tuple(target / name for name in formats if (target / name).is_file())
 
-            if missing:
+            if not files:
                 raise CanvasRefused(
-                    [f"{student.login}: no {', '.join(missing)}; run `eyeliner report docs`"]
+                    [
+                        f"{student.login}: no {REPORT_MARKDOWN} or {REPORT_JSON}; "
+                        "run `eyeliner report docs`"
+                    ]
                 )
 
             text = (
@@ -357,6 +360,7 @@ def send_reports(
     execute: bool,
     skip: set[str] | None = None,
     template: Template | None = None,
+    formats: tuple[str, ...] | None = None,
     client_factory: Callable[[str, str, int], ReportClient] | None = None,
     log: Callable[[str], None] = print,
 ) -> int:
@@ -388,6 +392,7 @@ def send_reports(
         return EXIT_BAD_INPUT
 
     left_alone = skip or set()
+    chosen = formats or (REPORT_MARKDOWN, REPORT_JSON)
     grading_problems = validate(ledger, rubric, submissions, skip=left_alone)
 
     if grading_problems:
@@ -402,6 +407,7 @@ def send_reports(
         reports_dir,
         build_reports(ledger, rubric, submissions, skip=left_alone),
         template=template,
+        formats=chosen,
     )
 
     try:
@@ -414,6 +420,7 @@ def send_reports(
             message,
             state,
             skip=left_alone,
+            formats=chosen,
         )
 
     except CanvasRefused as error:

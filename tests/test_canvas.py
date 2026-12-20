@@ -4,9 +4,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from eyeliner.canvas import send_reports
+import pytest
+
+from eyeliner.canvas import CanvasRefused, build_jobs, send_reports
 from eyeliner.gradebook import load_gradebook
 from eyeliner.policy import load_policy
+from eyeliner.reports import REPORT_JSON, REPORT_MARKDOWN
 from eyeliner.rubric import rubric_from_policy
 from eyeliner.scoring import read_ledger
 from eyeliner.submissions import build_submissions, read_mapping
@@ -41,6 +44,7 @@ def send(
     client=None,
     course_id=999,
     base_url="https://example.invalid",
+    formats=None,
 ):
     policy, gradebook, submissions = world(tmp_path)
     ledger = read_ledger(tmp_path / "grades/scores.jsonl")
@@ -59,6 +63,7 @@ def send(
         delay_seconds=0,
         only=only,
         execute=execute,
+        formats=formats,
         client_factory=(lambda *a: client) if client is not None else None,
         log=lambda message: None,
     )
@@ -164,3 +169,102 @@ def test_an_ambiguous_column_is_refused(tmp_path: Path, capsys) -> None:
 
     assert send(tmp_path, execute=False, column="Written") == 2
     assert "matches 2 columns" in capsys.readouterr().err
+
+
+def jobs_with(tmp_path: Path, files: tuple[str, ...], selected=None):
+    policy, gradebook, submissions = world(tmp_path)
+    full_ledger(tmp_path)
+    reports = tmp_path / "grades/reports"
+
+    for login in ("alice", "bob", "carol"):
+        target = reports / login
+        target.mkdir(parents=True, exist_ok=True)
+
+        for name in files:
+            (target / name).write_text("report" if name.endswith(".md") else "{}")
+
+    return build_jobs(
+        rubric_from_policy(policy),
+        gradebook,
+        submissions,
+        read_ledger(tmp_path / "grades/scores.jsonl"),
+        reports,
+        "",
+        {},
+        formats=selected or (REPORT_MARKDOWN, REPORT_JSON),
+    )
+
+
+def test_a_job_attaches_markdown_when_json_is_absent(tmp_path: Path) -> None:
+    jobs = jobs_with(tmp_path, ("grade_report.md",))
+
+    assert [sorted(path.name for path in job.files) for job in jobs] == [
+        ["grade_report.md"],
+        ["grade_report.md"],
+        ["grade_report.md"],
+    ]
+
+
+def test_a_job_attaches_json_when_markdown_is_absent(tmp_path: Path) -> None:
+    jobs = jobs_with(tmp_path, ("grade_report.json",))
+
+    assert [sorted(path.name for path in job.files) for job in jobs] == [
+        ["grade_report.json"],
+        ["grade_report.json"],
+        ["grade_report.json"],
+    ]
+
+
+def test_a_job_attaches_both_when_both_are_present(tmp_path: Path) -> None:
+    jobs = jobs_with(tmp_path, ("grade_report.md", "grade_report.json"))
+
+    assert [sorted(path.name for path in job.files) for job in jobs] == [
+        ["grade_report.json", "grade_report.md"],
+        ["grade_report.json", "grade_report.md"],
+        ["grade_report.json", "grade_report.md"],
+    ]
+
+
+def test_a_job_with_no_report_file_is_refused(tmp_path: Path) -> None:
+    with pytest.raises(CanvasRefused, match="no grade_report"):
+        jobs_with(tmp_path, ())
+
+
+def test_a_format_choice_attaches_only_that_file(tmp_path: Path) -> None:
+    jobs = jobs_with(
+        tmp_path,
+        ("grade_report.md", "grade_report.json"),
+        selected=(REPORT_MARKDOWN,),
+    )
+
+    assert [sorted(path.name for path in job.files) for job in jobs] == [
+        ["grade_report.md"],
+        ["grade_report.md"],
+        ["grade_report.md"],
+    ]
+
+
+def test_a_markdown_only_send_writes_and_attaches_one_file(tmp_path: Path, monkeypatch) -> None:
+    make_assignment(tmp_path)
+    full_ledger(tmp_path)
+    monkeypatch.setenv("CANVAS_TOKEN", "test-token")
+    client = FakeClient()
+
+    assert send(tmp_path, execute=True, client=client, formats=(REPORT_MARKDOWN,)) == 0
+
+    assert client.calls[0][3] == ["grade_report.md"]
+    assert (tmp_path / "grades/reports/alice/grade_report.md").is_file()
+    assert not (tmp_path / "grades/reports/alice/grade_report.json").exists()
+
+
+def test_a_json_only_send_writes_and_attaches_one_file(tmp_path: Path, monkeypatch) -> None:
+    make_assignment(tmp_path)
+    full_ledger(tmp_path)
+    monkeypatch.setenv("CANVAS_TOKEN", "test-token")
+    client = FakeClient()
+
+    assert send(tmp_path, execute=True, client=client, formats=(REPORT_JSON,)) == 0
+
+    assert client.calls[0][3] == ["grade_report.json"]
+    assert not (tmp_path / "grades/reports/alice/grade_report.md").exists()
+    assert (tmp_path / "grades/reports/alice/grade_report.json").is_file()

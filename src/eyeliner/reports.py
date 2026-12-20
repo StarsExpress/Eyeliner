@@ -299,23 +299,32 @@ def report_markdown(report: dict, template: Template | None = None) -> str:
 
 
 def write_reports(
-    folder: Path, reports: list[dict], *, template: Template | None = None
+    folder: Path,
+    reports: list[dict],
+    *,
+    template: Template | None = None,
+    formats: tuple[str, ...] = (REPORT_MARKDOWN, REPORT_JSON),
 ) -> list[Path]:
-    """Write `<folder>/<login>/grade_report.md` and `.json`, one folder per student."""
+    """Write the requested report files, one folder per student.
+
+    `formats` defaults to both; a caller that sends only one format writes only that file.
+    """
     written = []
 
     for report in reports:
         target = folder / report["student"]["login"]
         target.mkdir(parents=True, exist_ok=True)
 
-        markdown = target / REPORT_MARKDOWN
-        markdown.write_text(report_markdown(report, template), encoding="utf-8")
-        written.append(markdown)
+        if REPORT_MARKDOWN in formats:
+            markdown = target / REPORT_MARKDOWN
+            markdown.write_text(report_markdown(report, template), encoding="utf-8")
+            written.append(markdown)
 
-        record = target / REPORT_JSON
-        record.write_text(
-            json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
-        )
-        written.append(record)
+        if REPORT_JSON in formats:
+            record = target / REPORT_JSON
+            record.write_text(
+                json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+            )
+            written.append(record)
 
     return written
