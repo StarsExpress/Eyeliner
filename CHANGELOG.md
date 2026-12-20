@@ -3,6 +3,16 @@
 Every release is a git tag, and every grading folder pins one. Read the entry for the version you are
 upgrading to before you re-run anything on a folder that already has grades in it.
 
+## 0.9.0
+
+### Added
+
+- **A DeepSeek Harness bundle** under `dsh/`: the same two skills the Claude Code plugin carries
+  (`eyeliner-grading`, `eyeliner-rubric`), registered for every session so a grading folder only has to
+  carry its own `.eyeliner/rubric.toml`. Install it with `dsh plugin --profile web add ./dsh`.
+- A test keeps `dsh/assets/skills/<name>/SKILL.md` identical to `plugin/skills/<name>/SKILL.md`, and the
+  version test now covers the bundle's manifest as well.
+
 ## 0.8.0
 
 ### Added

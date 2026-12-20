@@ -293,7 +293,7 @@ def _check_engine_version(requirement: str) -> None:
     match = re.fullmatch(r">=\s*(\d+(?:\.\d+)*)", requirement.strip())
 
     if not match:
-        raise PolicyError(f"assignment.engine must look like '>=0.8.0', not '{requirement}'")
+        raise PolicyError(f"assignment.engine must look like '>=0.9.0', not '{requirement}'")
 
     if _version_tuple(__version__) < _version_tuple(match.group(1)):
         raise PolicyError(

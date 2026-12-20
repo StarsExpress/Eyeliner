@@ -17,18 +17,18 @@ grading-folder/
 ## 1. Install, once
 
 ```
-python3 -m pip install "git+https://github.com/StarsExpress/Eyeliner@v0.8.0"
-eyeliner --version        # prints 0.8.0
+python3 -m pip install "git+https://github.com/StarsExpress/Eyeliner@v0.9.0"
+eyeliner --version        # prints 0.9.0
 ```
 
-If pip says it cannot find `v0.8.0`, the tag has not been published yet — ask the maintainer, or install
+If pip says it cannot find `v0.9.0`, the tag has not been published yet — ask the maintainer, or install
 a checkout with `pip install -e .` while that is sorted out.
 
 If `pip` refuses with `externally-managed-environment`, use a virtualenv:
 
 ```
 python3 -m venv .venv && source .venv/bin/activate
-pip install "git+https://github.com/StarsExpress/Eyeliner@v0.8.0"
+pip install "git+https://github.com/StarsExpress/Eyeliner@v0.9.0"
 ```
 
 ## 2. Check the folder before anyone grades
