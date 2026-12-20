@@ -52,6 +52,37 @@ def test_the_version_agrees_in_every_place() -> None:
     assert f"version-{version}-blue" in readme
 
 
+def test_the_marketplace_points_at_the_shipped_plugin() -> None:
+    marketplace = json.loads(
+        (REPO / ".claude-plugin/marketplace.json").read_text(encoding="utf-8")
+    )
+
+    assert marketplace["name"] == "eyeliner"
+    assert marketplace["owner"]["name"] == "StarsExpress"
+    assert [plugin["name"] for plugin in marketplace["plugins"]] == ["eyeliner"]
+
+    source = Path(marketplace["plugins"][0]["source"])
+
+    assert not source.is_absolute()
+    assert ".." not in source.parts
+    assert (REPO / source / "commands").is_dir()
+    assert (REPO / source / "skills").is_dir()
+
+    manifest = json.loads(
+        (REPO / source / ".claude-plugin/plugin.json").read_text(encoding="utf-8")
+    )
+
+    assert manifest["name"] == marketplace["plugins"][0]["name"]
+
+    readme = (REPO / "README.md").read_text(encoding="utf-8")
+    plugin_readme = (REPO / "plugin/README.md").read_text(encoding="utf-8")
+
+    assert "/plugin marketplace add StarsExpress/Eyeliner" in readme
+    assert "/plugin install eyeliner@eyeliner" in readme
+    assert "dsh plugin --profile web add ./dsh" in readme
+    assert "/plugin marketplace add StarsExpress/Eyeliner" in plugin_readme
+
+
 def load_gate():
     """The gate module, loaded by path because `tools/` is not an importable package."""
     path = REPO / "tools/gate/gate.py"

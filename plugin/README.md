@@ -39,18 +39,21 @@ appends.
 
 If you are grading rather than maintaining, start with `docs/QUICKSTART.md` instead of this page.
 
+The repository is its own marketplace:
 
-The plugin assumes `eyeliner` is on `PATH` (see the repo README, "Install") and that the current
-folder is a grading folder: `roster/roster.csv`, `submissions/`, `roster/mapping.csv` and `.eyeliner/`.
-
-Load it for one session from the repo root:
-
+```text
+/plugin marketplace add StarsExpress/Eyeliner
+/plugin install eyeliner@eyeliner
 ```
+
+Or load it for one session from the repo root, without installing:
+
+```text
 claude --plugin-dir ./plugin
 ```
 
-Or, if your Claude Code version supports local marketplaces, add this repo as a marketplace and
-install the `eyeliner` plugin from it.
+The plugin assumes `eyeliner` is on `PATH` (see the repo README, "Install") and that the current
+folder is a grading folder: `roster/roster.csv`, `submissions/`, `roster/mapping.csv` and `.eyeliner/`.
 
 ## Using it
 

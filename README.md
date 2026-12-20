@@ -114,8 +114,12 @@ after a rubric edit, and any similarity check between submissions.
 
 ## Install
 
-Python 3.10 or newer. Install the engine, pinned to a tag, so everyone grading a folder runs the same
-version:
+Python 3.10 or newer. The engine and the agent plugin are separate: install the engine, then the
+plugin for the agent you use (optional).
+
+### The engine (required)
+
+Install it pinned to a tag, so everyone grading a folder runs the same version:
 
 ```
 pip install "git+https://github.com/StarsExpress/Eyeliner@v0.11.0"   # Or: pip install -e . from a checkout.
@@ -132,15 +136,38 @@ version. In that file the line is written
 
 When you release, change the tag here, `__version__` in
 [`src/eyeliner/__init__.py`](src/eyeliner/__init__.py), `"version"` in
-[`plugin/.claude-plugin/plugin.json`](plugin/.claude-plugin/plugin.json), and each grading folder's
-`requirements-dev.txt`. Tag only when behavior changes. What changed in each release, including the
-migrations a grader has to do, is in [CHANGELOG.md](CHANGELOG.md).
+[`plugin/.claude-plugin/plugin.json`](plugin/.claude-plugin/plugin.json) and
+[`dsh/package.json`](dsh/package.json), and each grading folder's `requirements-dev.txt`. Tag only
+when behavior changes. What changed in each release, including the migrations a grader has to do, is
+in [CHANGELOG.md](CHANGELOG.md).
 
 On Python 3.10 `tomli` is installed automatically; on 3.11+ it is not needed.
 
 > [!WARNING]
 > Do not install from inside hooks. A hook that upgrades the engine mid-run makes two graders on the
 > same assignment run two different rule sets.
+
+### The Claude Code plugin (optional)
+
+The repository is its own marketplace, with the plugin under [`plugin/`](plugin/README.md):
+
+```bash
+/plugin marketplace add StarsExpress/Eyeliner
+/plugin install eyeliner@eyeliner
+```
+
+It adds the two skills and the `/eyeliner:*` commands. It does not install the engine.
+
+### The DeepSeek Harness bundle (optional)
+
+The bundle under [`dsh/`](dsh/README.md) registers the same two skills for every session. From a
+checkout of this repository:
+
+```bash
+dsh plugin --profile web add ./dsh
+```
+
+The bundle is not published to npm; the command points at a checkout. It does not install the engine.
 
 ## Use
 
