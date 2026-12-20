@@ -73,6 +73,12 @@ points at. Add a date only when a decision replaces an earlier one. Do not recor
   retry policy, and it removes the moment where a human decides the run should start.
 - Storing the mapping inside the ledger. The mapping is needed before the first score exists, and it
   survives a rubric edit that invalidates scores.
+- Sharding the ledger per submission so several agents could grade at once. The first real run graded 39
+  PDFs, 315 records, in a single session in about 26 minutes: no context was lost, no writer contended,
+  and a shard would have bought nothing while costing a folder layout and a migration.
+- A batch `grade record --from FILE`. Twelve calls per hand-in cost seconds, and the reading is the work;
+  batching would save the cheapest part of a run. The numbers that would reopen it are a run that stops
+  mid-PDF often enough for the re-recording to hurt.
 - Validating `p.N` against the file's real page count. It reverses "the engine reads no PDF" for a string
   check, and it needs a parser that survives encrypted and linearized files; the convention plus a
   reviewer's eye is cheaper than that.
