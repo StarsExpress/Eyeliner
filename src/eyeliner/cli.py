@@ -1225,6 +1225,7 @@ def run_canvas_send(world: World, arguments: argparse.Namespace) -> int:
         skip=left_alone,
         template=template,
         formats=formats,
+        regenerate=not arguments.no_regenerate,
     )
 
 
@@ -1381,6 +1382,12 @@ def build_parser() -> argparse.ArgumentParser:
         choices=("both", "md", "json"),
         default="both",
         help="which report files to write and attach",
+    )
+
+    send.add_argument(
+        "--no-regenerate",
+        action="store_true",
+        help="attach the reports already on disk instead of regenerating them",
     )
 
     send.add_argument("--column", default=None, help="the assignment's gradebook column")

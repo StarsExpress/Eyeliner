@@ -45,6 +45,7 @@ def send(
     course_id=999,
     base_url="https://example.invalid",
     formats=None,
+    regenerate=True,
 ):
     policy, gradebook, submissions = world(tmp_path)
     ledger = read_ledger(tmp_path / "grades/scores.jsonl")
@@ -64,6 +65,7 @@ def send(
         only=only,
         execute=execute,
         formats=formats,
+        regenerate=regenerate,
         client_factory=(lambda *a: client) if client is not None else None,
         log=lambda message: None,
     )
@@ -268,3 +270,38 @@ def test_a_json_only_send_writes_and_attaches_one_file(tmp_path: Path, monkeypat
     assert client.calls[0][3] == ["grade_report.json"]
     assert not (tmp_path / "grades/reports/alice/grade_report.md").exists()
     assert (tmp_path / "grades/reports/alice/grade_report.json").is_file()
+
+
+def write_report_files(tmp_path: Path, text: str) -> Path:
+    reports = tmp_path / "grades/reports"
+
+    for login in ("alice", "bob", "carol"):
+        target = reports / login
+        target.mkdir(parents=True, exist_ok=True)
+        (target / "grade_report.md").write_text(text, encoding="utf-8")
+        (target / "grade_report.json").write_text("{}", encoding="utf-8")
+
+    return reports
+
+
+def test_no_regenerate_keeps_the_files_on_disk(tmp_path: Path) -> None:
+    make_assignment(tmp_path)
+    full_ledger(tmp_path)
+    reports = write_report_files(tmp_path, "post-processed")
+
+    assert send(tmp_path, execute=False, regenerate=False) == 0
+
+    assert (reports / "alice/grade_report.md").read_text() == "post-processed"
+
+
+def test_the_default_send_still_regenerates(tmp_path: Path) -> None:
+    make_assignment(tmp_path)
+    full_ledger(tmp_path)
+    reports = write_report_files(tmp_path, "post-processed")
+
+    assert send(tmp_path, execute=False) == 0
+
+    text = (reports / "alice/grade_report.md").read_text()
+
+    assert "post-processed" not in text
+    assert "# Grading report" in text

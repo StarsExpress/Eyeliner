@@ -1021,6 +1021,24 @@ def test_submissions_check_names_a_preexisting_score(tmp_path: Path, capsys) -> 
     assert "1001 (alice 85; bob blank) already in the roster" in capsys.readouterr().out
 
 
+def test_canvas_send_no_regenerate_preserves_existing_reports(tmp_path: Path) -> None:
+    make_assignment(
+        tmp_path,
+        policy=POLICY + '\n[canvas]\nbase_url = "https://example.invalid"\n',
+    )
+    full_ledger(tmp_path)
+
+    for login in ("alice", "bob", "carol"):
+        target = tmp_path / "grades/reports" / login
+        target.mkdir(parents=True)
+        (target / "grade_report.md").write_text("post-processed", encoding="utf-8")
+        (target / "grade_report.json").write_text("{}", encoding="utf-8")
+
+    assert main(["canvas", "send", "--root", str(tmp_path), "--no-regenerate"]) == 0
+
+    assert (tmp_path / "grades/reports/alice/grade_report.md").read_text() == "post-processed"
+
+
 def test_canvas_send_can_attach_only_markdown(tmp_path: Path) -> None:
     make_assignment(
         tmp_path,

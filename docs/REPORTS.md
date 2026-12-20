@@ -130,6 +130,7 @@ names the student instead.
 eyeliner canvas send                       # dry run: lists who would get what
 eyeliner canvas send --format md           # write and attach the Markdown page only
 eyeliner canvas send --format json         # write and attach the JSON record only
+eyeliner canvas send --no-regenerate       # attach the files already in grades/reports/
 eyeliner canvas send --only alice --execute
 eyeliner canvas send --execute
 ```
@@ -152,7 +153,10 @@ Before anything is sent it refuses to run when:
 7. the state file or the `.env` holding the token could be committed to git.
 
 The selected report files are regenerated from the ledger immediately before sending, so what a
-student receives is never a copy from an earlier run.
+student receives is never a copy from an earlier run. `--no-regenerate` skips that step and attaches
+the files that are already there. Use it when a post-processing script rewrites `grade_report.md` or
+`grade_report.json` after `report docs`: the ledger, mapping and column checks still run, but the page
+is yours, and it can be stale.
 
 A preexisting submission, or a kept conflict, is skipped by `canvas send` for the same reason: no
 report exists for it, and the dry run names it. A kept conflict that is still unfinished is not
