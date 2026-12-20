@@ -40,12 +40,14 @@ def test_the_version_agrees_in_every_place() -> None:
     init = (REPO / "src/eyeliner/__init__.py").read_text(encoding="utf-8")
     found = re.search(r'__version__ = "([^"]+)"', init)
     plugin = json.loads((REPO / "plugin/.claude-plugin/plugin.json").read_text(encoding="utf-8"))
+    bundle = json.loads((REPO / "dsh/package.json").read_text(encoding="utf-8"))
     readme = (REPO / "README.md").read_text(encoding="utf-8")
 
     assert found is not None
     version = found.group(1)
 
     assert plugin["version"] == version
+    assert bundle["version"] == version
     assert f'@v{version}"' in readme
     assert f"version-{version}-blue" in readme
 

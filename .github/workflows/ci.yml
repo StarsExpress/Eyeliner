@@ -36,6 +36,9 @@ jobs:
       - name: formatting, style and naming
         run: blusher check .
 
+      - name: bundle syntax
+        run: node --check dsh/lib/index.js
+
   policy:
     runs-on: ubuntu-latest
 

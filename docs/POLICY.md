@@ -11,7 +11,7 @@ hold shared values. The schema with defaults is `SCHEMA` in `src/eyeliner/policy
 | key | default | meaning |
 | --- | --- | --- |
 | `id` | **required** | the assignment this policy grades |
-| `engine` | `""` | minimum `eyeliner` version, as `>=0.8.0`; a policy written for a newer engine stops here |
+| `engine` | `""` | minimum `eyeliner` version, as `>=0.9.0`; a policy written for a newer engine stops here |
 | `total_points` | `0` | `0` means "take it from the rubric"; any other value must equal the rubric's total |
 
 ## `[rubric]`
