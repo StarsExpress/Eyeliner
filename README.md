@@ -11,7 +11,7 @@
   <a href="https://github.com/StarsExpress/Eyeliner/actions/workflows/ci.yml"><img src="https://github.com/StarsExpress/Eyeliner/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
   <a href="https://www.python.org"><img src="https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.13-3776AB" alt="Python 3.10 to 3.13"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2EA043" alt="License: MIT"></a>
-  <a href="https://github.com/StarsExpress/Eyeliner/releases"><img src="https://img.shields.io/badge/version-0.11.0-blue" alt="Version 0.11.0"></a>
+  <a href="https://github.com/StarsExpress/Eyeliner/releases"><img src="https://img.shields.io/badge/version-0.12.0-blue" alt="Version 0.12.0"></a>
 </p>
 
 <!-- The version badge moves with src/eyeliner/__init__.py's __version__. -->
@@ -114,33 +114,60 @@ after a rubric edit, and any similarity check between submissions.
 
 ## Install
 
-Python 3.10 or newer. Install the engine, pinned to a tag, so everyone grading a folder runs the same
-version:
+Python 3.10 or newer. The engine and the agent plugin are separate: install the engine, then the
+plugin for the agent you use (optional).
+
+### The engine (required)
+
+Install it pinned to a tag, so everyone grading a folder runs the same version:
 
 ```
-pip install "git+https://github.com/StarsExpress/Eyeliner@v0.11.0"   # Or: pip install -e . from a checkout.
+pip install "git+https://github.com/StarsExpress/Eyeliner@v0.12.0"   # Or: pip install -e . from a checkout.
 ```
 
 Put the pinned line in the grading folder's `requirements-dev.txt` so every grader gets the same
 version. In that file the line is written
-`eyeliner @ git+https://github.com/StarsExpress/Eyeliner@v0.11.0`.
+`eyeliner @ git+https://github.com/StarsExpress/Eyeliner@v0.12.0`.
 
 > [!IMPORTANT]
 > The tag must exist where `pip` fetches from, or the install fails with "no matching distribution".
-> Publish it with the release (`git push origin v0.11.0`). This section is the only place that names
+> Publish it with the release (`git push origin v0.12.0`). This section is the only place that names
 > the current tag; other docs point here.
 
 When you release, change the tag here, `__version__` in
 [`src/eyeliner/__init__.py`](src/eyeliner/__init__.py), `"version"` in
-[`plugin/.claude-plugin/plugin.json`](plugin/.claude-plugin/plugin.json), and each grading folder's
-`requirements-dev.txt`. Tag only when behavior changes. What changed in each release, including the
-migrations a grader has to do, is in [CHANGELOG.md](CHANGELOG.md).
+[`plugin/.claude-plugin/plugin.json`](plugin/.claude-plugin/plugin.json) and
+[`dsh/package.json`](dsh/package.json), and each grading folder's `requirements-dev.txt`. Tag only
+when behavior changes. What changed in each release, including the migrations a grader has to do, is
+in [CHANGELOG.md](CHANGELOG.md).
 
 On Python 3.10 `tomli` is installed automatically; on 3.11+ it is not needed.
 
 > [!WARNING]
 > Do not install from inside hooks. A hook that upgrades the engine mid-run makes two graders on the
 > same assignment run two different rule sets.
+
+### The Claude Code plugin (optional)
+
+The repository is its own marketplace, with the plugin under [`plugin/`](plugin/README.md):
+
+```bash
+/plugin marketplace add StarsExpress/Eyeliner
+/plugin install eyeliner@eyeliner
+```
+
+It adds the two skills and the `/eyeliner:*` commands. It does not install the engine.
+
+### The DeepSeek Harness bundle (optional)
+
+The bundle under [`dsh/`](dsh/README.md) registers the same two skills for every session. From a
+checkout of this repository:
+
+```bash
+dsh plugin --profile web add ./dsh
+```
+
+The bundle is not published to npm; the command points at a checkout. It does not install the engine.
 
 ## Use
 

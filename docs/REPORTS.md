@@ -128,12 +128,16 @@ names the student instead.
 
 ```
 eyeliner canvas send                       # dry run: lists who would get what
+eyeliner canvas send --format md           # write and attach the Markdown page only
+eyeliner canvas send --format json         # write and attach the JSON record only
 eyeliner canvas send --only alice --execute
 eyeliner canvas send --execute
 ```
 
-The sender does one thing: it posts **one comment** on each student's Canvas submission carrying the
-two report files. Grades still travel through the filled CSV — this command does not post a grade.
+The sender posts **one comment** on each student's Canvas submission carrying the report files that
+are present — the Markdown page, the JSON record, or both. `--format md` and `--format json` write and
+attach one of them; the default, `both`, keeps the two-file behavior. Grades still travel through the
+filled CSV — this command does not post a grade.
 
 Before anything is sent it refuses to run when:
 
@@ -141,13 +145,14 @@ Before anything is sent it refuses to run when:
    gradebook;
 2. the ledger has any problem `eyeliner grade check` would report;
 3. a submission is unfinished (`needs_human` or a missing item);
-4. the gradebook column has no Canvas assignment id in its header — the id is what tells Canvas which
+4. a student has neither `grade_report.md` nor `grade_report.json` — one of the two is enough;
+5. the gradebook column has no Canvas assignment id in its header — the id is what tells Canvas which
    assignment to comment on, and it comes from the same column the CSV is written into;
-5. a student on a submission has no numeric Canvas `ID` in the gradebook;
-6. the state file or the `.env` holding the token could be committed to git.
+6. a student on a submission has no numeric Canvas `ID` in the gradebook;
+7. the state file or the `.env` holding the token could be committed to git.
 
-Reports are regenerated from the ledger immediately before sending, so what a student receives is
-never a copy from an earlier run.
+The selected report files are regenerated from the ledger immediately before sending, so what a
+student receives is never a copy from an earlier run.
 
 A preexisting submission, or a kept conflict, is skipped by `canvas send` for the same reason: no
 report exists for it, and the dry run names it. A kept conflict that is still unfinished is not

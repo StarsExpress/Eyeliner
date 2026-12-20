@@ -47,7 +47,14 @@ from eyeliner.gradebook import (
 )
 from eyeliner.policy import Policy, PolicyError, load_policy
 from eyeliner.report import Existing, existing_cells, fill_gradebook, kept_rows, preexisting_rows
-from eyeliner.reports import ReportTemplateError, build_reports, load_template, write_reports
+from eyeliner.reports import (
+    REPORT_JSON,
+    REPORT_MARKDOWN,
+    ReportTemplateError,
+    build_reports,
+    load_template,
+    write_reports,
+)
 from eyeliner.rubric import (
     Rubric,
     RubricError,
@@ -1188,6 +1195,12 @@ def run_canvas_send(world: World, arguments: argparse.Namespace) -> int:
     except ReportTemplateError as error:
         return _fail(str(error))
 
+    formats = {
+        "both": (REPORT_MARKDOWN, REPORT_JSON),
+        "md": (REPORT_MARKDOWN,),
+        "json": (REPORT_JSON,),
+    }[arguments.format]
+
     canvas = world.policy.section("canvas")
     column = arguments.column or world.policy.section("gradebook")["column"]
     prior = _preexisting_rows(world, ledger, column)
@@ -1211,6 +1224,7 @@ def run_canvas_send(world: World, arguments: argparse.Namespace) -> int:
         execute=arguments.execute,
         skip=left_alone,
         template=template,
+        formats=formats,
     )
 
 
@@ -1362,6 +1376,12 @@ def build_parser() -> argparse.ArgumentParser:
     canvas_actions = canvas.add_subparsers(dest="action", required=True)
     send = canvas_actions.add_parser("send", help="post the reports (dry run by default)")
     send.add_argument("--root", **root)
+    send.add_argument(
+        "--format",
+        choices=("both", "md", "json"),
+        default="both",
+        help="which report files to write and attach",
+    )
 
     send.add_argument("--column", default=None, help="the assignment's gradebook column")
     send.add_argument("--only", default=None, help="send to this login only")

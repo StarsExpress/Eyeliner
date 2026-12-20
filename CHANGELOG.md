@@ -3,6 +3,21 @@
 Every release is a git tag, and every grading folder pins one. Read the entry for the version you are
 upgrading to before you re-run anything on a folder that already has grades in it.
 
+## 0.12.0
+
+### Added
+
+- **The repository is a Claude Code marketplace.** `/plugin marketplace add StarsExpress/Eyeliner` and
+  `/plugin install eyeliner@eyeliner` install the plugin without a checkout. The DeepSeek Harness
+  bundle still installs from a checkout because it is not published to npm.
+- **`canvas send --format md|json|both`** chooses which report files are written and attached. The
+  default stays `both`, and `report docs` still writes both; one file is enough for a send.
+
+### Changed
+
+- `canvas send` no longer requires both `grade_report.md` and `grade_report.json`. It attaches the
+  selected files that are present and refuses only when neither is.
+
 ## 0.11.0
 
 ### Added

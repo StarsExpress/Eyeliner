@@ -1,0 +1,14 @@
+{
+  "name": "eyeliner",
+  "owner": {
+    "name": "StarsExpress"
+  },
+  "plugins": [
+    {
+      "name": "eyeliner",
+      "source": "./plugin",
+      "description": "Rubric-driven grading of scanned or handwritten assignments, as a Claude Code plugin."
+    }
+  ],
+  "description": "Eyeliner: rubric-driven grading, as a skill."
+}

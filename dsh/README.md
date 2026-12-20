@@ -12,12 +12,15 @@ DeepSeek Harness session, so a grading folder only has to carry its own `.eyelin
 
 ## Install
 
+From a checkout of this repository:
+
 ```
 dsh plugin --profile web add ./dsh
 ```
 
-The engine itself is not part of the bundle: install it from the tagged release (see the repository
-README), and a session needs `eyeliner` on `PATH` for the skills to do anything.
+The bundle is not published to npm; the command points at a checkout. The engine itself is not part
+of the bundle: install it from the tagged release (see the repository README), and a session needs
+`eyeliner` on `PATH` for the skills to do anything.
 
 The Claude Code plugin under `plugin/` carries the same two skills plus the three slash commands; this
 folder exists so a DeepSeek Harness session finds them without a Claude Code marketplace.
