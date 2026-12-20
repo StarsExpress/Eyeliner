@@ -2,7 +2,7 @@
   <img src="assets/logo.png" alt="Eyeliner" width="120">
 </p>
 
-<h1 align="center">Eyeliner: Written Assignment Grading</h1>
+<h1 align="center">Eyeliner: PDF Autograder Guide</h1>
 
 <p align="center">
   <a href="#install"><img src="https://img.shields.io/badge/Claude%20Code-plugin-D97757?logo=claude&logoColor=white&labelColor=1F2328" alt="Claude Code plugin"></a>
@@ -15,13 +15,6 @@
 
 <!-- The version badge moves with src/eyeliner/__init__.py's __version__. -->
 
-An independent open-source project. Not affiliated with, endorsed by, or an official tool of any
-university, course or LMS vendor.
-
-The grading layer under any **written (PDF) assignment**: a rubric as data, a mapping from each
-hand-in to the students who submitted it, a ledger that cannot hold an unsupported score, and a
-filled gradebook at the end.
-
 > [!TIP]
 > **First time here?** [QUICKSTART.md](docs/QUICKSTART.md) is the one-page version for a grader:
 > install, check the folder, let the agent map and grade, then export. Come back to this page when you
@@ -29,7 +22,7 @@ filled gradebook at the end.
 
 ## Contents
 
-- [Why "Eyeliner"](#why-eyeliner)
+- [What is Eyeliner](#what-is-eyeliner)
 - [How a grading folder is laid out](#how-a-grading-folder-is-laid-out)
 - [Principles](#principles)
 - [Status](#status)
@@ -42,7 +35,7 @@ filled gradebook at the end.
 - [Known limits](#known-limits)
 - [Docs](#docs)
 
-## Why "Eyeliner"
+## What is Eyeliner
 
 An eyeliner is drawn by hand, one stroke at a time, along a line that is already there. It is the
 first thing a reader sees, and a wobbly line is obvious. This repo is that layer for a written
@@ -59,31 +52,30 @@ The plugin is dropped into the folder a grader downloads. Everything it needs is
 
 ```
 grading-folder/
-├── AGENTS.md               the protocol for an agent (start here)
-├── README.md               the same story for a human
+├── AGENTS.md               Protocol for an agent (start here).
+├── README.md               Same story for a human.
 ├── .eyeliner/
-│   ├── eyeliner.toml       how this assignment is graded
-│   ├── rubric.toml         what each point is for
-│   └── AGENTS.md           the protocol an agent follows (also written by `init`)
+│   ├── eyeliner.toml       How this assignment is graded.
+│   ├── rubric.toml         What each point is for.
+│   └── AGENTS.md           Protocol an agent follows (also written by `init`).
 ├── roster/
-│   ├── roster.csv          the Canvas export: every student, every column
-│   └── mapping.csv         submission,login — the mapping, written once
-├── submissions/            one PDF per hand-in, named by its submission id
-│   ├── 1001.pdf            a group report: two students, one document
+│   ├── roster.csv          Canvas export: every student, every column.
+│   └── mapping.csv         Submission,login — the mapping, written once.
+├── submissions/            One PDF per hand-in, named by its submission id.
+│   ├── 1001.pdf            A group report: two students, one document.
 │   └── 1002.pdf
-└── grades/                 the output: grades.csv, the ledger, the reports
+└── grades/                 Output: grades.csv, the ledger, the reports.
 ```
 
 > [!NOTE]
 > The PDF name says nothing about who wrote it. The cover page does, and a grader reads it; that
 > reading is recorded in `roster/mapping.csv`. One PDF may carry several students — a group report is graded
-> once and every member gets the score. See [GRADEBOOK.md](docs/GRADEBOOK.md) for what lands in whose
-> cell.
+> once and every member gets the score. See [GRADEBOOK.md](docs/GRADEBOOK.md) for what lands in whose cell.
 
 ## Principles
 
 > [!IMPORTANT]
-> A score the rubric cannot express is refused, and a score without evidence is refused. There is no
+> **A score the rubric can't express is refused, and a score without evidence is refused.** There is no
 > "just this once" flag: the way to award an unusual score is to fix the rubric, not to bypass it.
 
 1. **A score is never invented.** Every item says in advance which scores it allows — listed levels,
@@ -122,7 +114,7 @@ Python 3.10 or newer. Install the engine, pinned to a tag, so everyone grading a
 version:
 
 ```
-pip install "git+https://github.com/StarsExpress/Eyeliner@v0.8.0"   # or: pip install -e . from a checkout
+pip install "git+https://github.com/StarsExpress/Eyeliner@v0.8.0"   # Or: pip install -e . from a checkout.
 ```
 
 Put the pinned line in the grading folder's `requirements-dev.txt` so every grader gets the same
@@ -152,19 +144,19 @@ The full workflow, in the order it is run. These commands are the deterministic 
 reads the scans and picks scores needs an agent — see [Talking to the agent](#talking-to-the-agent).
 
 ```
-eyeliner init --total 40               # policy + rubric scaffold at THIS assignment's total
-eyeliner rubric check                  # the rubric must add up before anyone grades
-eyeliner rubric show                   # the rubric as Markdown: what an agent reads
-eyeliner gradebook columns             # every column in roster/roster.csv and its points possible
-eyeliner submissions check             # every PDF mapped, every login real, who did not submit
+eyeliner init --total 40               # Policy + rubric scaffold at THIS assignment's total.
+eyeliner rubric check                  # Rubric must add up before anyone grades.
+eyeliner rubric show                   # Rubric as Markdown: what an agent reads.
+eyeliner gradebook columns             # Every column in roster/roster.csv and its points possible.
+eyeliner submissions check             # Every PDF mapped, every login real, who did not submit.
 ```
 
 For each PDF, the agent reads it and records who is on it:
 
 ```
-eyeliner gradebook find "Alice Zhang"          # name on the PDF -> SIS Login ID
+eyeliner gradebook find "Alice Zhang"          # Name on the PDF -> SIS Login ID.
 eyeliner submissions map 1001 \
-    --student alice --student bob              # a group report
+    --student alice --student bob              # A group report.
 ```
 
 Then one score per item, for the hand-in rather than the person:
@@ -172,18 +164,18 @@ Then one score per item, for the hand-in rather than the person:
 ```
 eyeliner grade record --submission 1001 --item structure --points 5 \
     --deduction partial --evidence "p.2" --rationale "Ordered, but no transitions between parts."
-eyeliner grade check                   # no unsupported score, no missing item
-eyeliner grade summary                 # one line per submission, with its members
-eyeliner grade status                  # what is left, and --json for a fan-out runner
+eyeliner grade check                   # No unsupported score, no missing item.
+eyeliner grade summary                 # One line per submission, with its members.
+eyeliner grade status                  # What is left, and --json for a fan-out runner.
 ```
 
 And out:
 
 ```
-eyeliner report csv --column "Essay 1 Written"   # writes grades/grades.csv
+eyeliner report csv --column "Essay 1 Written"   # Writes grades/grades.csv
 eyeliner report docs                             # grades/reports/<login>/grade_report.{md,json}
-eyeliner canvas send                             # dry run: who would receive which report
-eyeliner canvas send --execute                   # really attach them on Canvas
+eyeliner canvas send                             # Dry run: who would receive which report.
+eyeliner canvas send --execute                   # Really attach them on Canvas.
 ```
 
 The gradebook carries the number; the grading report carries the reason. `report docs` writes one
@@ -210,7 +202,7 @@ id = "thesis"
 group = "Essay"
 title = "Thesis"
 points = 12
-mode = "levels"          # exactly the scores listed below
+mode = "levels"          # Exactly the scores listed below.
 evidence = "page"
 
 [[items.levels]]
@@ -220,8 +212,7 @@ descriptor = "Clear, specific thesis that answers the prompt."
 ```
 
 `checkpoints` makes an item the sum of its parts, `deductions` is the table of severity bands,
-`binary` is full or zero, and `range` is a step. `group` makes `rubric show` print one section
-per question.
+`binary` is full or zero, and `range` is a step. `group` makes `rubric show` print one section per question.
 
 `eyeliner init` writes one grouped example: `Q1` with `q1-1` and `q1-2`, each a two-band deduction
 table, adding up to the total you pass. Copy the pair for the rest, or append one at a time with
@@ -307,8 +298,8 @@ The repository keeps two gates of its own, both pinned to their `v1.0.0` release
 [`.github/workflows/ci.yml`](.github/workflows/ci.yml):
 
 ```
-contour check      # the commit, branch and pull-request policy in .contour/policy.toml
-blusher check .    # formatting, style and naming, configured by [tool.blusher] in pyproject.toml
+contour check      # The commit, branch and pull-request policy in `.contour/policy.toml`.
+blusher check .    # Formatting, style and naming, configured by [tool.blusher] in `pyproject.toml`.
 ```
 
 `contour` is how a change lands: `main` is the trunk, a side branch is short-lived and named
@@ -331,8 +322,7 @@ check after a write, and the full check on Stop — for Claude Code (`.claude/se
 DeepSeek Harness (`python3 tools/gate/install.py`).
 
 Every student in the examples, fixtures and tests is invented. No real login, name, section or
-Canvas id is written into this repo; that is why the examples use `alice`, `bob`, `carol` and
-`dave`.
+Canvas id is written into this repo; that is why the examples use `alice`, `bob`, `carol` and `dave`.
 
 ## Known limits
 
@@ -345,20 +335,19 @@ Canvas id is written into this repo; that is why the examples use `alice`, `bob`
 - A group has one score. Individual adjustments inside a group are not modelled.
 - The engine never creates a column. Canvas imports match on the assignment id in the header, so the
   assignment must already exist in Canvas and be in the exported CSV.
-- The Canvas sender has been exercised against a fake client in tests, not against a live Canvas
-  instance.
+- The Canvas sender has been exercised against a fake client in tests, not against a live Canvas instance.
 
 ## Docs
 
-| document | read it when |
+| Document | Read it when |
 | --- | --- |
-| [AGENTS.md](AGENTS.md) | you are the agent: the protocol, in the order it is run |
-| [QUICKSTART.md](docs/QUICKSTART.md) | you are grading, not maintaining: install, four commands, Canvas import, common errors |
-| [ARCHITECTURE.md](docs/ARCHITECTURE.md) | you are changing how the pieces connect: diagrams of the folder, one run, the refusals, the modules |
-| [RUBRIC-FORMAT.md](docs/RUBRIC-FORMAT.md) | you are writing or changing a rubric: five modes, the checks, worked examples |
-| [GRADING-PROTOCOL.md](docs/GRADING-PROTOCOL.md) | you need the agent contract in prose: map, read, score, evidence, append, verify |
-| [GRADEBOOK.md](docs/GRADEBOOK.md) | you are filling the CSV: column rules, what lands in whose cell |
-| [REPORTS.md](docs/REPORTS.md) | you are sending reports: what a student receives, and the Canvas attachment rules |
-| [POLICY.md](docs/POLICY.md) | you are editing `.eyeliner/eyeliner.toml`: every key, with its default |
-| [DECISIONS.md](docs/DECISIONS.md) | something looks odd and you are about to change it: why it is that way, and what was rejected |
-| [plugin/README.md](plugin/README.md) | you are installing the Claude Code plugin or changing a skill/command |
+| [AGENTS.md](AGENTS.md) | You are the agent: the protocol, in the order it is run.|
+| [QUICKSTART.md](docs/QUICKSTART.md) | You are grading, not maintaining: install, four commands, Canvas import, common errors. |
+| [ARCHITECTURE.md](docs/ARCHITECTURE.md) | You are changing how the pieces connect: diagrams of the folder, one run, the refusals, the modules. |
+| [RUBRIC-FORMAT.md](docs/RUBRIC-FORMAT.md) | You are writing or changing a rubric: five modes, the checks, worked examples. |
+| [GRADING-PROTOCOL.md](docs/GRADING-PROTOCOL.md) | You need the agent contract in prose: map, read, score, evidence, append, verify. |
+| [GRADEBOOK.md](docs/GRADEBOOK.md) | You are filling the CSV: column rules, what lands in whose cell. |
+| [REPORTS.md](docs/REPORTS.md) | You are sending reports: what a student receives, and the Canvas attachment rules. |
+| [POLICY.md](docs/POLICY.md) | You are editing `.eyeliner/eyeliner.toml`: every key, with its default. |
+| [DECISIONS.md](docs/DECISIONS.md) | Something looks odd and you are about to change it: why it is that way, and what was rejected. |
+| [plugin/README.md](plugin/README.md) | You are installing the Claude Code plugin or changing a skill/command. |
