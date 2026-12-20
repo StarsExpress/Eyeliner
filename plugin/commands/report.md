@@ -17,8 +17,10 @@ instead; a gradebook filled from an incomplete ledger is a wrong gradebook.
 5. `eyeliner report docs` — confirm one `grade_report.md` and one `grade_report.json` per student
    under `grades/reports/`, and read one: it must name the student, show the total, and give the
    evidence and the reason for every item.
-6. `eyeliner canvas send` — this is a dry run. Report who would receive a report and how many are
-   already sent. Do not add `--execute` unless the human asked for it.
+6. `eyeliner canvas send --regenerate` — this is a dry run. Report who would receive a report and how
+   many are already sent. The command requires `--regenerate` or `--no-regenerate`; use the latter only
+   when the human says the reports were post-processed. Do not add `--execute` unless the human asked
+   for it.
 
 Report: the file path, the column name, how many students were scored, how many were left blank, and
 anything that looks anomalous (a total of 0, a blank row for a student you believe submitted).

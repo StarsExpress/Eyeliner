@@ -1,6 +1,6 @@
 {
   "name": "@eyeliner/dsh-plugin-eyeliner",
-  "version": "0.12.0",
+  "version": "0.12.1",
   "private": true,
   "description": "Eyeliner — rubric-driven grading of written assignments, as DeepSeek Harness skills.",
   "type": "module",

@@ -17,18 +17,18 @@ grading-folder/
 ## 1. Install, once
 
 ```
-python3 -m pip install "git+https://github.com/StarsExpress/Eyeliner@v0.12.0"
-eyeliner --version        # prints 0.12.0
+python3 -m pip install "git+https://github.com/StarsExpress/Eyeliner@v0.12.1"
+eyeliner --version        # prints 0.12.1
 ```
 
-If pip says it cannot find `v0.12.0`, the tag has not been published yet — ask the maintainer, or install
+If pip says it cannot find `v0.12.1`, the tag has not been published yet — ask the maintainer, or install
 a checkout with `pip install -e .` while that is sorted out.
 
 If `pip` refuses with `externally-managed-environment`, use a virtualenv:
 
 ```
 python3 -m venv .venv && source .venv/bin/activate
-pip install "git+https://github.com/StarsExpress/Eyeliner@v0.12.0"
+pip install "git+https://github.com/StarsExpress/Eyeliner@v0.12.1"
 ```
 
 ## 2. Check the folder before anyone grades
@@ -117,16 +117,19 @@ their Canvas submission:
 
 ```
 eyeliner report docs             # writes one report per student under grades/reports/
-eyeliner canvas send             # dry run: who would get which report
-eyeliner canvas send --execute
+eyeliner canvas send --regenerate             # dry run: who would get which report
+eyeliner canvas send --regenerate --execute
 ```
 
+`canvas send` requires `--regenerate` (rebuild from the ledger) or `--no-regenerate` (attach the files
+already in `grades/reports/`); there is no default.
+
 A report holds the total, one table row per rubric item with its evidence, and the sentence that
-justifies each score. The sender regenerates the reports from the ledger before sending, so what a
-student receives always matches the grade.
+justifies each score. The sender regenerates the reports from the ledger before sending unless
+`--no-regenerate` is given, so what a student receives always matches the grade.
 
 Read the dry run before `--execute`. To try one student first:
-`eyeliner canvas send --only <login> --execute`.
+`eyeliner canvas send --regenerate --only <login> --execute`.
 
 `CANVAS_TOKEN` must be in a git-ignored `.env` (Canvas → Account → Settings → New Access Token). A
 rejected token stops the run; renew it and run the same command again — students already sent are

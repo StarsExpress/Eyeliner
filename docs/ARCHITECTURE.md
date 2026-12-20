@@ -84,7 +84,7 @@ sequenceDiagram
     Agent->>CLI: report csv / report docs
     CLI->>FS: grades/grades.csv, grades/reports/
 
-    Grader->>CLI: canvas send --execute
+    Grader->>CLI: canvas send --regenerate --execute
     CLI->>FS: attach each report, update the state file
 ```
 
@@ -110,7 +110,7 @@ flowchart TD
     F -->|"ok"| G["grades/grades.csv"]
     E --> H["report docs"]
     H --> I["grades/reports/"]
-    I --> J["canvas send --execute"]
+    I --> J["canvas send --regenerate --execute"]
     J -->|"unfinished, no assignment id, no token"| X7["stop: nothing is posted"]
     J -->|"ok"| K["one comment per student"]
 ```

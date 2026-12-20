@@ -127,11 +127,12 @@ names the student instead.
 ## Sending them to Canvas
 
 ```
-eyeliner canvas send                       # dry run: lists who would get what
-eyeliner canvas send --format md           # write and attach the Markdown page only
-eyeliner canvas send --format json         # write and attach the JSON record only
-eyeliner canvas send --only alice --execute
-eyeliner canvas send --execute
+eyeliner canvas send --regenerate          # dry run: rebuild from the ledger, list who would get what
+eyeliner canvas send --regenerate --format md        # write and attach the Markdown page only
+eyeliner canvas send --regenerate --format json      # write and attach the JSON record only
+eyeliner canvas send --no-regenerate       # attach the files already in grades/reports/
+eyeliner canvas send --regenerate --only alice --execute
+eyeliner canvas send --regenerate --execute
 ```
 
 The sender posts **one comment** on each student's Canvas submission carrying the report files that
@@ -151,8 +152,15 @@ Before anything is sent it refuses to run when:
 6. a student on a submission has no numeric Canvas `ID` in the gradebook;
 7. the state file or the `.env` holding the token could be committed to git.
 
-The selected report files are regenerated from the ledger immediately before sending, so what a
-student receives is never a copy from an earlier run.
+`canvas send` has no default: it requires `--regenerate` or `--no-regenerate`.
+
+- `--regenerate` rebuilds the selected report files from the ledger immediately before sending, so what
+  a student receives is never a copy from an earlier run.
+- `--no-regenerate` attaches the files already on disk. Use it when a post-processing script rewrites
+  `grade_report.md` or `grade_report.json` after `report docs`: the ledger, mapping and column checks
+  still run, but the page is yours, and it can be stale.
+
+The choice is required so a send always says whether it rebuilt the page.
 
 A preexisting submission, or a kept conflict, is skipped by `canvas send` for the same reason: no
 report exists for it, and the dry run names it. A kept conflict that is still unfinished is not

@@ -14,7 +14,7 @@
     eyeliner grade summary [--root DIR]
     eyeliner report csv --column TEXT [--out PATH] [--root DIR]
     eyeliner report docs [--root DIR]
-    eyeliner canvas send [--root DIR] [--column TEXT] [--only LOGIN] [--execute]
+    eyeliner canvas send (--regenerate | --no-regenerate) [--root DIR] [--column TEXT] [--only LOGIN] [--execute]
 
 The workflow is: scan submissions, decide which students are on each PDF (`submissions map`), grade
 one PDF at a time (`grade record`), then fill exactly one column of the downloaded gradebook.
@@ -1225,6 +1225,7 @@ def run_canvas_send(world: World, arguments: argparse.Namespace) -> int:
         skip=left_alone,
         template=template,
         formats=formats,
+        regenerate=arguments.regenerate,
     )
 
 
@@ -1381,6 +1382,18 @@ def build_parser() -> argparse.ArgumentParser:
         choices=("both", "md", "json"),
         default="both",
         help="which report files to write and attach",
+    )
+
+    reports = send.add_mutually_exclusive_group(required=True)
+    reports.add_argument(
+        "--regenerate",
+        action="store_true",
+        help="regenerate the report files from the ledger before attaching them",
+    )
+    reports.add_argument(
+        "--no-regenerate",
+        action="store_true",
+        help="attach the report files already on disk",
     )
 
     send.add_argument("--column", default=None, help="the assignment's gradebook column")
