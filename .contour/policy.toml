@@ -26,7 +26,7 @@ scopes = []
 allow_direct_to_default = false
 allow_pr_to_default = true
 # An agent signs the work it wrote; this is the allowlist of agent emails.
-agents = ["noreply@deepseek.com"]
+agents = ["noreply@deepseek.com", "noreply@z.ai"]
 agent_coauthor = "require"
 
 # What a pull request states, and where it targets.

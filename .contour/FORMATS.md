@@ -23,8 +23,9 @@ A body is optional (`commits.body_required = []`). When a commit needs one, keep
 `What` paragraph in the past tense: what changed, not why it was worth changing. The reasoning, the
 tests and the risk belong to the pull request, and under a squash that body is the one that lands.
 
-An agent signs what it wrote with `Co-authored-by: DeepSeek <noreply@deepseek.com>`
-(`commits.agent_coauthor = "require"`, `commits.agents = ["noreply@deepseek.com"]`). A trailer is not
+An agent signs what it wrote with a `Co-authored-by:` line
+(`commits.agent_coauthor = "require"`). `commits.agents` lists the accepted emails —
+`noreply@deepseek.com` and `noreply@z.ai` — so a DeepSeek or a GLM session may sign. A trailer is not
 prose, so it takes no period.
 
 A commit goes to a side branch, never straight to `main` (`allow_direct_to_default = false`); it
