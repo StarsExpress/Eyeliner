@@ -179,8 +179,17 @@ probable typo; a latest record that is `needs_human`, `excluded` or `uncovered` 
 the rest still runs. The score is computed from the set, so it is always a score the item allows.
 
 `grade adjust` always names at least one part and refuses an empty target set. To say that no
-checkpoint was earned, run `grade record --resolve --points 0`. On a combine item an empty set is full
-marks; to clear it, name the bands that apply.
+checkpoint was earned, resolve with the evidence and the person's name:
+
+```
+eyeliner grade record --submission 1001 --item evidence --points 0 \
+  --grader "Yuan Jack Yao" \
+  --evidence "p.2, the checklist has none of the three parts" \
+  --rationale "No checkpoint was earned." --resolve
+```
+
+On a combine item an empty set is full marks; to give another score, name the bands that produce it —
+for zero, the bands that take the whole item away.
 
 `--reason` and `--evidence-note` are printed in the student's report; do not put an internal remark
 there.

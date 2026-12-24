@@ -132,6 +132,23 @@ def _report(
             )
             band = {"id": record.deduction, "points": found.points if found else None}
 
+        part_points = []
+
+        for part in record.parts if record else ():
+            if item.mode == "checkpoints":
+                found = next(
+                    (checkpoint for checkpoint in item.checkpoints if checkpoint.id == part),
+                    None,
+                )
+                kind = "checkpoint"
+
+            else:
+                found = next((candidate for candidate in item.deductions if candidate.id == part), None)
+                kind = "band"
+
+            if found is not None:
+                part_points.append({"id": part, "points": found.points, "kind": kind})
+
         items.append(
             {
                 "id": item.id,
@@ -144,6 +161,7 @@ def _report(
                 "evidence": record.evidence if record else "",
                 "rationale": record.rationale if record else "",
                 "parts": list(record.parts) if record else [],
+                "part_points": part_points,
                 "graded_under": record.version if record else "",
             }
         )
@@ -250,6 +268,15 @@ def _report_fields(report: dict) -> dict[str, str]:
         else:
             deduction = ""
 
+        band_parts = [
+            part for part in item["part_points"] if part["kind"] == "band"
+        ]
+
+        if not deduction and band_parts:
+            deduction = ", ".join(
+                f"`{part['id']}` (−{fmt(part['points'])})" for part in band_parts
+            )
+
         evidence = _table_cell(item["evidence"]) or "—"
         table.append(
             f"| {_table_cell(item['title'])} | {score} | {fmt(item['max_points'])} | "
@@ -272,7 +299,24 @@ def _report_fields(report: dict) -> dict[str, str]:
         if item["evidence"]:
             section.extend([f"**Evidence** {item['evidence'].strip()}", ""])
 
-        if item["parts"]:
+        band_parts = [part for part in item["part_points"] if part["kind"] == "band"]
+        checkpoint_parts = [
+            part for part in item["part_points"] if part["kind"] == "checkpoint"
+        ]
+
+        if checkpoint_parts:
+            parts = ", ".join(
+                f"{part['id']} ({fmt(part['points'])})" for part in checkpoint_parts
+            )
+            section.extend([f"**Parts** {parts}", ""])
+
+        elif band_parts and band is None:
+            bands = ", ".join(
+                f"`{part['id']}` (−{fmt(part['points'])})" for part in band_parts
+            )
+            section.extend([f"**Deduction** {bands}", ""])
+
+        elif item["parts"]:
             section.extend([f"**Parts** {', '.join(item['parts'])}", ""])
 
         if item["graded_under"] and item["graded_under"] != version:
