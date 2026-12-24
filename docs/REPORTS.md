@@ -23,7 +23,8 @@ total. Then two sections:
   `checkpoints` item shows `**Parts**` with each earned id and its points. A `combine = true` item
   shows `**Deduction**` with each band and the points it takes off, in the table and in Details.
 
-The JSON record holds the same data with the keys a script can rely on:
+The JSON record holds the same data with the keys a script can rely on. On a `combine = true` item
+`deduction` is null; `part_points` carries each band and the points it takes off.
 
 ```json
 {

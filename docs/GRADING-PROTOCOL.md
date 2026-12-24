@@ -80,7 +80,8 @@ For each PDF, for each item:
 eyeliner grade record \
   --submission 1001 \
   --item evidence \
-  --points 9 \
+  --checkpoint e-primary \
+  --checkpoint e-secondary \
   --evidence "p.3, 'the two sources disagree about the date'" \
   --rationale "Two sources quoted and tied to the claim; the third is listed but not interpreted."
 ```
@@ -115,7 +116,8 @@ A `needs_human` is not a zero and never becomes one on its own. It counts in `gr
 A person closes it with a resolution record, which replaces the note instead of rewriting it:
 
 ```
-eyeliner grade record --submission 1001 --item evidence --points 9 \
+eyeliner grade record --submission 1001 --item evidence \
+  --checkpoint e-primary --checkpoint e-secondary \
   --evidence "p.3, from the re-scan" \
   --rationale "The re-scan arrived; the claim is supported." --resolve
 ```

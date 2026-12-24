@@ -70,7 +70,8 @@ For each mapped PDF, for each rubric item:
 eyeliner grade record \
   --submission 1001 \
   --item evidence \
-  --points 9 \
+  --checkpoint e-primary \
+  --checkpoint e-secondary \
   --evidence "p.3, 'the two sources disagree about the date'" \
   --rationale "Two sources quoted and tied to the claim; the third is listed but not interpreted."
 ```

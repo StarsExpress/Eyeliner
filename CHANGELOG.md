@@ -31,6 +31,10 @@ upgrading to before you re-run anything on a folder that already has grades in i
 
 - A record written before this release has no `parts` and still validates from its score. A 0.13.0
   ledger with `parts` is refused by an older engine, because the field is unknown there.
+- A `combine = true` record stores its bands in `parts`, so the report's `deduction` is null and
+  `part_points` carries each band's points. A script that read `deduction` should read `part_points`
+  for those items.
+- `--deduction` on a non-scored status is now refused; it used to be accepted.
 - This is the first half of the human review loop. Acceptance, rulings, `hard`/`soft` and the ordered
   tier move are not in this release.
 

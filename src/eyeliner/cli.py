@@ -639,6 +639,7 @@ def run_grade_record(world: World, arguments: argparse.Namespace) -> int:
             f"{arguments.submission} / {arguments.item}: already has a record.\n"
             f"  re-score it: eyeliner grade record --submission {arguments.submission} "
             f"--item {arguments.item} --points N --evidence \"...\" --rationale \"...\" --resolve\n"
+            f"  a checkpoints or combine item also takes --checkpoint / --deduction\n"
             f"  keep it:     eyeliner grade record --submission {arguments.submission} "
             f"--item {arguments.item} --rationale \"...\" --confirm\n"
             "  or run `grade check` to see the record it has",
