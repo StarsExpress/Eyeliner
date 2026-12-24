@@ -25,6 +25,9 @@ scope = "allow"
 scopes = []
 allow_direct_to_default = false
 allow_pr_to_default = true
+# An agent signs the work it wrote; this is the allowlist of agent emails.
+agents = ["noreply@deepseek.com"]
+agent_coauthor = "require"
 
 # What a pull request states, and where it targets.
 [prs]
@@ -32,6 +35,7 @@ base = "default"
 title = "commit_subject"
 scope = "allow"
 body_sections = ["why", "changes", "tests", "risk"]
+agent_coauthor = "require"
 
 # Whether a text ends with a period: allow, forbid or require.
 [add_period]
@@ -49,6 +53,7 @@ method = "squash"
 where = "github"
 message_subject = "{title}"
 agent_may_merge = "on_request"
+agent_coauthor = "require"
 
 # How the trunk re-enters a long-lived side branch.
 [sync]

@@ -8,6 +8,8 @@ short-lived branch, and every change lands as one squashed commit. The shapes be
 
 ```
 feat: pinned the trunk, the branch names and the squash landing.
+
+Co-authored-by: DeepSeek <noreply@deepseek.com>
 ```
 
 A subject is conventional: one of `branch.types` (`feat`, `fix`, `refactor`, `chore`, `docs`, `test`,
@@ -20,6 +22,10 @@ required, so `chore(ci): ...` and `fix(canvas): ...` both pass.
 A body is optional (`commits.body_required = []`). When a commit needs one, keep it to a single
 `What` paragraph in the past tense: what changed, not why it was worth changing. The reasoning, the
 tests and the risk belong to the pull request, and under a squash that body is the one that lands.
+
+An agent signs what it wrote with `Co-authored-by: DeepSeek <noreply@deepseek.com>`
+(`commits.agent_coauthor = "require"`, `commits.agents = ["noreply@deepseek.com"]`). A trailer is not
+prose, so it takes no period.
 
 A commit goes to a side branch, never straight to `main` (`allow_direct_to_default = false`); it
 reaches the trunk by being squashed into one commit there.
@@ -45,6 +51,8 @@ nothing but a reader would notice.
 ### Risk
 Both tools install from their own repositories at a pinned tag, so a network-less
 CI run cannot install them.
+
+Co-authored-by: DeepSeek <noreply@deepseek.com>
 ```
 
 `merges.method = "squash"` and `merges.message_subject = "{title}"`: the commit that lands on `main`
@@ -76,6 +84,8 @@ nothing but a reader would notice.
 ### Risk
 Both tools install from their own repositories at a pinned tag, so a network-less
 CI run cannot install them.
+
+Co-authored-by: DeepSeek <noreply@deepseek.com>
 ```
 
 The first line is the title, and it is the commit subject (`prs.title = "commit_subject"`), period
