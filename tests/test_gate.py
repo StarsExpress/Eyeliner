@@ -83,6 +83,19 @@ def test_the_marketplace_points_at_the_shipped_plugin() -> None:
     assert "/plugin marketplace add StarsExpress/Eyeliner" in plugin_readme
 
 
+def test_the_dev_tools_are_pinned_to_the_same_release() -> None:
+    requirements = (REPO / "requirements-dev.txt").read_text(encoding="utf-8")
+    workflow = (REPO / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+
+    for repository in ("Contour", "Blusher"):
+        pattern = rf"github\.com/StarsExpress/{repository}@(v[0-9][0-9.]*)"
+        required = set(re.findall(pattern, requirements))
+        checked = set(re.findall(pattern, workflow))
+
+        assert required, repository
+        assert required == checked, repository
+
+
 def load_gate():
     """The gate module, loaded by path because `tools/` is not an importable package."""
     path = REPO / "tools/gate/gate.py"
