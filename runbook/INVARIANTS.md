@@ -26,6 +26,7 @@ A rule with no enforcement says "none, by design" and why; a blank cell is a bug
 | A submission missing an item blocks `grade check` and `report csv`. | `scoring.validate`, `cli.run_grade_check`; `tests/test_cli.py` |
 | A preexisting roster score is never overwritten by the export. | `report.preexisting_rows`, `cli.run_report_csv`; `tests/test_cli.py` |
 | `existing_conflict = "keep"` leaves a conflicting submission whole, never split. | `report.kept_rows`, `report.fill_gradebook`; `tests/test_cli.py` |
+| A record's `parts` name real checkpoints or bands and add up to its score. | `scoring._check_parts`; `tests/test_scoring.py`, `tests/test_cli.py` |
 | A configured report template that omits a required block is refused, not rendered. | `reports.load_template`; `tests/test_reports.py`, `tests/test_cli.py` |
 | The ledger is keyed by submission, never by student. | `reports.build_reports`, `report.fill_gradebook`; `tests/test_reports.py` |
 | `roster/roster.csv` is never written; the filled table is `grades/grades.csv`. | `cli.run_report_csv`; `tests/test_cli.py` |

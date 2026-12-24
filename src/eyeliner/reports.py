@@ -143,6 +143,7 @@ def _report(
                 "deduction": band,
                 "evidence": record.evidence if record else "",
                 "rationale": record.rationale if record else "",
+                "parts": list(record.parts) if record else [],
                 "graded_under": record.version if record else "",
             }
         )
@@ -264,6 +265,9 @@ def _report_fields(report: dict) -> dict[str, str]:
 
         if item["evidence"]:
             section.extend([f"**Evidence** {item['evidence'].strip()}", ""])
+
+        if item["parts"]:
+            section.extend([f"**Parts** {', '.join(item['parts'])}", ""])
 
         if item["graded_under"] and item["graded_under"] != version:
             section.extend([f"**Graded under** rubric v{item['graded_under']}", ""])

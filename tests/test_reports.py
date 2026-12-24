@@ -92,6 +92,15 @@ def test_a_report_shows_the_band(tmp_path: Path) -> None:
     assert "**Deduction** `insufficient` (−8)" in text
 
 
+def test_a_report_shows_the_parts(tmp_path: Path) -> None:
+    rubric, submissions = world(tmp_path)
+    ledger = [Record("1001", "evidence", 4, evidence="p.2", parts=("e-secondary",))]
+    reports = build_reports(ledger, rubric, submissions)
+
+    assert reports[0]["items"][1]["parts"] == ["e-secondary"]
+    assert "**Parts** e-secondary" in report_markdown(reports[0])
+
+
 def test_the_json_matches_the_markdown(tmp_path: Path) -> None:
     rubric, submissions = world(tmp_path)
     reports = build_reports(read_ledger(full_ledger(tmp_path)), rubric, submissions)

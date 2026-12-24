@@ -19,7 +19,9 @@ total. Then two sections:
 - **Scores** — one table row per rubric item: score, maximum, the deduction band if one was applied,
   and the evidence the score stands on;
 - **Details** — one section per item, repeating the evidence and the sentence that justifies the
-  score. A `needs_human` item appears as `needs human` with its question, never as a zero.
+  score. A `needs_human` item appears as `needs human` with its question, never as a zero. A
+  `checkpoints` or `combine = true` item also shows `**Parts**` with the checkpoint or band ids the
+  record names.
 
 The JSON record holds the same data with the keys a script can rely on:
 
@@ -41,6 +43,7 @@ The JSON record holds the same data with the keys a script can rely on:
       "max_points": 12,
       "status": "scored",
       "deduction": null,
+      "parts": [],
       "evidence": "p.1",
       "rationale": "Mostly there."
     }

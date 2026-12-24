@@ -3,6 +3,25 @@
 Every release is a git tag, and every grading folder pins one. Read the entry for the version you are
 upgrading to before you re-run anything on a folder that already has grades in it.
 
+## 0.13.0
+
+### Added
+
+- **A `checkpoints` or `combine = true` deductions record now carries the parts it used.** `grade record`
+  takes repeatable `--checkpoint` / `--deduction`, and the score may be omitted and computed from the
+  set. The ids are checked against the rubric and the score.
+- **`grade adjust`** replaces the set on one submission or a batch, as a normal scored record: it keeps
+  the person in `grader`, copies the old evidence and appends `--evidence-note`, and names the old
+  record in `supersedes`.
+- Reports show `**Parts**` in the Markdown and `parts` in the JSON.
+
+### Notes
+
+- A record written before this release has no `parts` and still validates from its score. A 0.13.0
+  ledger with `parts` is refused by an older engine, because the field is unknown there.
+- This is the first half of the human review loop. Acceptance, rulings, `hard`/`soft` and the ordered
+  tier move are not in this release.
+
 ## 0.12.1
 
 ### Added

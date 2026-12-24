@@ -10,6 +10,7 @@
     eyeliner submissions map SUBMISSION --student LOGIN [--student LOGIN ...] [--root DIR]
     eyeliner submissions check [--root DIR]
     eyeliner grade record --submission ID --item ID [--points N] [--status ...] [--evidence TEXT]
+    eyeliner grade adjust --submission ID --item ID (--checkpoint ID ... | --deduction ID ...)
     eyeliner grade check [--root DIR] [--ledger PATH]
     eyeliner grade summary [--root DIR]
     eyeliner report csv --column TEXT [--out PATH] [--root DIR]
@@ -30,6 +31,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import re
 import sys
 from dataclasses import dataclass
@@ -598,7 +600,9 @@ def run_grade_record(world: World, arguments: argparse.Namespace) -> int:
     """Append ONE record, but only after the checks `grade check` would apply to it.
 
     This is the command an agent runs per rubric item, so a bad score is refused at the moment it is
-    made instead of surfacing at the end of the assignment.
+    made instead of surfacing at the end of the assignment. A `checkpoints` record carries the ids it
+    awarded; a `combine = true` record carries the bands it applied, so a later person can toggle a
+    part instead of guessing from the score.
     """
     ledger_path = world.policy.resolve(world.policy.section("grading")["ledger"])
 
@@ -627,49 +631,126 @@ def run_grade_record(world: World, arguments: argparse.Namespace) -> int:
             1,
         )
 
+    item = world.rubric.item(arguments.item) if world.rubric.has_item(arguments.item) else None
+    checkpoints = list(arguments.checkpoint or [])
+    bands = list(arguments.deduction or [])
+
+    if checkpoints and bands:
+        return _fail(
+            "--checkpoint and --deduction name different item modes; pass one or the other", 2
+        )
+
     supersedes = ""
+    status = arguments.status
     points = arguments.points
-    deduction = arguments.deduction or ""
+    deduction = ""
+    parts: tuple[str, ...] = ()
     evidence = arguments.evidence or ""
 
-    if replacing:
-        if not previous:
-            verb = "confirm" if arguments.confirm else "resolve"
-
-            return _fail(
-                f"{arguments.submission} / {arguments.item}: nothing to {verb}; record it first",
-                1,
-            )
-
-        if not previous[-1].id:
-            return _fail(
-                f"{arguments.submission} / {arguments.item}: the record it would replace has no id, "
-                "so it cannot be superseded; write that one line by hand, once, and say why",
-                1,
-            )
-
-        supersedes = previous[-1].id
-
-    status = arguments.status
-
     if arguments.confirm:
+        if not previous:
+            return _fail(
+                f"{arguments.submission} / {arguments.item}: nothing to confirm; record it first",
+                1,
+            )
+
+        if checkpoints or bands:
+            return _fail(
+                "--confirm keeps the record it names, so it takes no --checkpoint or --deduction", 2
+            )
+
         base = previous[-1]
         points = base.points
-        deduction = base.deduction
-        evidence = base.evidence
         status = base.status
+        evidence = base.evidence
+        deduction = base.deduction
+        parts = base.parts
 
-    elif points is None:
-        if status == "scored":
+    else:
+        if replacing:
+            if not previous:
+                return _fail(
+                    f"{arguments.submission} / {arguments.item}: nothing to resolve; record it first",
+                    1,
+                )
+
+        if points is None and status == "scored" and item is not None:
+            if checkpoints and item.mode == "checkpoints":
+                points = sum(
+                    checkpoint.points
+                    for checkpoint in item.checkpoints
+                    if checkpoint.id in checkpoints
+                )
+
+            elif bands and item.mode == "deductions" and item.combine:
+                points = max(
+                    item.points
+                    - sum(band.points for band in item.deductions if band.id in bands),
+                    0.0,
+                )
+
+        if checkpoints:
+            if item is None or item.mode != "checkpoints":
+                return _fail(
+                    f"{arguments.item} is not a checkpoints item; --checkpoint does not apply", 2
+                )
+
+            parts = tuple(checkpoints)
+
+        elif bands:
+            if item is None or item.mode != "deductions":
+                return _fail(
+                    f"{arguments.item} is not a deductions item; --deduction does not apply", 2
+                )
+
+            if item.combine:
+                parts = tuple(bands)
+
+            elif len(bands) == 1:
+                deduction = bands[0]
+
+            else:
+                return _fail(
+                    f"{item.id} takes one deduction band, not {len(bands)}", 2
+                )
+
+        elif status == "scored" and item is not None:
+            if item.mode == "checkpoints" and points and points > 0:
+                return _fail(
+                    f"{item.id} is a checkpoints item: pass --checkpoint for every part earned", 2
+                )
+
+            if item.mode == "deductions" and item.combine and points and points < item.points:
+                return _fail(
+                    f"{item.id} combines bands: pass --deduction for every band applied", 2
+                )
+
+        if status == "scored" and points is None:
             return _fail("--points is required for a scored record", 2)
 
-        points = 0.0
+        if status != "scored" and (checkpoints or bands):
+            return _fail(
+                f"status '{status}' does not carry --checkpoint or --deduction", 2
+            )
+
+        if points is None:
+            points = 0.0
+
+    if replacing and previous and not previous[-1].id:
+        return _fail(
+            f"{arguments.submission} / {arguments.item}: the record it would replace has no id, "
+            "so it cannot be superseded; write that one line by hand, once, and say why",
+            1,
+        )
+
+    if replacing and previous:
+        supersedes = previous[-1].id
 
     at = datetime.now().astimezone().isoformat(timespec="seconds")
     shape, text = ("", "")
 
-    if world.rubric.has_item(arguments.item):
-        shape, text = item_stamps(world.rubric.item(arguments.item))
+    if item is not None:
+        shape, text = item_stamps(item)
 
     record = Record(
         submission=arguments.submission,
@@ -679,9 +760,12 @@ def run_grade_record(world: World, arguments: argparse.Namespace) -> int:
         evidence=evidence,
         rationale=arguments.rationale or "",
         deduction=deduction,
+        parts=parts,
         grader=arguments.grader,
         at=at,
-        id=record_id(arguments.submission, arguments.item, at, status, points),
+        id=record_id(
+            arguments.submission, arguments.item, at, status, points, parts
+        ),
         supersedes=supersedes,
         version=world.rubric.version,
         shape=shape,
@@ -711,7 +795,151 @@ def run_grade_record(world: World, arguments: argparse.Namespace) -> int:
         return 1
 
     append_ledger(ledger_path, [record])
-    print(f"{PREFIX} recorded {record.submission} / {record.item}: {fmt(record.points)}")
+    parts_note = f" ({', '.join(record.parts)})" if record.parts else ""
+    print(
+        f"{PREFIX} recorded {record.submission} / {record.item}: "
+        f"{fmt(record.points)}{parts_note}"
+    )
+
+    return 0
+
+
+def run_grade_adjust(world: World, arguments: argparse.Namespace) -> int:
+    """Replace the parts of a checkpoints or combine item, keeping the old record in the chain."""
+    ledger_path = world.policy.resolve(world.policy.section("grading")["ledger"])
+
+    try:
+        existing = read_ledger(ledger_path)
+
+    except ScoringError as error:
+        return _fail(str(error))
+
+    if not world.rubric.has_item(arguments.item):
+        return _fail(f"'{arguments.item}' is not a rubric item", 2)
+
+    item = world.rubric.item(arguments.item)
+    checkpoints = list(arguments.checkpoint or [])
+    bands = list(arguments.deduction or [])
+
+    if checkpoints and bands:
+        return _fail("--checkpoint and --deduction name different item modes; pass one", 2)
+
+    if checkpoints:
+        if item.mode != "checkpoints":
+            return _fail(f"{item.id} is not a checkpoints item; --checkpoint does not apply", 2)
+
+        known = {checkpoint.id: checkpoint.points for checkpoint in item.checkpoints}
+        parts = tuple(checkpoints)
+        points = sum(known[part] for part in parts if part in known)
+
+    elif bands:
+        if item.mode != "deductions" or not item.combine:
+            return _fail(
+                f"{item.id} is not a combine = true deductions item; --deduction does not apply", 2
+            )
+
+        known = {band.id: band.points for band in item.deductions}
+        parts = tuple(bands)
+        points = max(item.points - sum(known[part] for part in parts if part in known), 0.0)
+
+    else:
+        return _fail("pass --checkpoint or --deduction with the target set", 2)
+
+    duplicate = sorted({part for part in parts if parts.count(part) > 1})
+    unknown = sorted(part for part in parts if part not in known)
+
+    if duplicate:
+        return _fail(f"the target set repeats {', '.join(duplicate)}", 2)
+
+    if unknown:
+        known_ids = ", ".join(sorted(known))
+
+        return _fail(
+            f"no {'checkpoint' if checkpoints else 'band'} {', '.join(unknown)} on {item.id} "
+            f"(known: {known_ids})",
+            2,
+        )
+
+    latest = {(record.submission, record.item): record for record in existing}
+    at = datetime.now().astimezone().isoformat(timespec="seconds")
+    shape, text = item_stamps(item)
+    records = []
+    changed = []
+    skipped = []
+
+    for submission in dict.fromkeys(arguments.submission):
+        base = latest.get((submission, item.id))
+
+        if base is None or base.status != "scored":
+            skipped.append(submission)
+
+            continue
+
+        if tuple(base.parts) == parts and math.isclose(base.points, points):
+            continue
+
+        evidence = base.evidence.strip()
+        note = arguments.evidence_note.strip()
+        evidence = f"{evidence}\n\n{note}".strip() if evidence else note
+        record = Record(
+            submission=submission,
+            item=item.id,
+            points=points,
+            status="scored",
+            evidence=evidence,
+            rationale=arguments.reason,
+            parts=parts,
+            grader=arguments.grader,
+            at=at,
+            id=record_id(submission, item.id, at, "scored", points, parts),
+            supersedes=base.id,
+            version=world.rubric.version,
+            shape=shape,
+            text=text,
+        )
+        records.append(record)
+        changed.append((base, record))
+
+    if not records:
+        print(f"{PREFIX} nothing to adjust")
+
+        if skipped:
+            print(f"{PREFIX} skipped {len(skipped)} submission(s) with no scored record")
+
+        return 0
+
+    grading = world.policy.section("grading")
+    where = {f"{record.submission} / {record.item}:" for record in records}
+    found = [
+        problem
+        for problem in validate(
+            [*existing, *records],
+            world.rubric,
+            world.submissions,
+            require_evidence=grading["require_evidence"],
+            require_all_items=False,
+        )
+        if any(problem.startswith(prefix) for prefix in where)
+    ]
+
+    if found:
+        print(f"{PREFIX} refused, nothing was written:", file=sys.stderr)
+
+        for problem in found:
+            print(f"  {problem}", file=sys.stderr)
+
+        return 1
+
+    append_ledger(ledger_path, records)
+
+    for base, record in changed:
+        print(
+            f"{PREFIX} adjusted {record.submission} / {record.item}: "
+            f"{fmt(base.points)} -> {fmt(record.points)} (parts: {', '.join(record.parts)})"
+        )
+
+    if skipped:
+        print(f"{PREFIX} skipped {len(skipped)} submission(s) with no scored record")
 
     return 0
 
@@ -1324,13 +1552,28 @@ def build_parser() -> argparse.ArgumentParser:
     record.add_argument("--submission", required=True, help="the PDF's name without .pdf")
     record.add_argument("--item", required=True, help="the rubric item id")
     record.add_argument(
-        "--points", type=float, default=None, help="required unless --confirm keeps the score"
+        "--points",
+        type=float,
+        default=None,
+        help="required unless --confirm or a --checkpoint/--deduction set computes it",
     )
     record.add_argument("--status", default="scored", choices=list(STATUSES))
 
     record.add_argument("--evidence", default="", help="page number or quote")
     record.add_argument("--rationale", default="", help="why this score, in one sentence")
-    record.add_argument("--deduction", default="", help="the severity band applied, if any")
+    record.add_argument(
+        "--deduction",
+        action="append",
+        default=[],
+        help="a deduction band id; repeat for a combine = true item",
+    )
+
+    record.add_argument(
+        "--checkpoint",
+        action="append",
+        default=[],
+        help="a checkpoint id earned; repeat for a checkpoints item",
+    )
     record.add_argument("--grader", default="eyeliner/agent", help="who scored it")
     record.add_argument(
         "--resolve",
@@ -1341,6 +1584,39 @@ def build_parser() -> argparse.ArgumentParser:
         "--confirm",
         action="store_true",
         help="keep the score this submission and item already has, and say that a person looked",
+    )
+
+    adjust = grade_actions.add_parser(
+        "adjust", help="replace the parts of a checkpoints or combine item"
+    )
+    adjust.add_argument("--root", **root)
+
+    adjust.add_argument(
+        "--submission",
+        action="append",
+        required=True,
+        help="the PDF's name without .pdf; repeat for a batch",
+    )
+    adjust.add_argument("--item", required=True, help="the rubric item id")
+
+    adjust.add_argument(
+        "--checkpoint",
+        action="append",
+        default=[],
+        help="a checkpoint id earned; repeat for the target set",
+    )
+    adjust.add_argument(
+        "--deduction",
+        action="append",
+        default=[],
+        help="a band id applied; repeat for the target set",
+    )
+    adjust.add_argument("--grader", required=True, help="the person making the adjustment")
+    adjust.add_argument("--reason", required=True, help="why the set changed")
+    adjust.add_argument(
+        "--evidence-note",
+        required=True,
+        help="what the person adds to the agent's evidence",
     )
 
     check = grade_actions.add_parser("check", help="validate the ledger against the rubric")
@@ -1474,6 +1750,9 @@ def main(argv: list[str] | None = None) -> int:
 
         if arguments.action == "status":
             return run_grade_status(world, arguments.json, arguments.column)
+
+        if arguments.action == "adjust":
+            return run_grade_adjust(world, arguments)
 
         return run_grade_summary(world, arguments.column)
 
