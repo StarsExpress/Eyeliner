@@ -19,7 +19,7 @@ from eyeliner.reports import (
 from eyeliner.rubric import rubric_from_policy
 from eyeliner.scoring import Record, read_ledger
 from eyeliner.submissions import build_submissions, read_mapping
-from helpers import full_ledger, make_assignment, record, write, write_ledger
+from helpers import DEDUCTION_RUBRIC, POLICY, full_ledger, make_assignment, record, write, write_ledger
 
 
 def world(tmp_path: Path):
@@ -90,6 +90,63 @@ def test_a_report_shows_the_band(tmp_path: Path) -> None:
 
     assert "`insufficient` (−8)" in text
     assert "**Deduction** `insufficient` (−8)" in text
+
+
+def test_multiline_evidence_stays_in_one_table_row(tmp_path: Path) -> None:
+    rubric, submissions = world(tmp_path)
+    ledger = [
+        Record(
+            "1001",
+            "evidence",
+            4,
+            evidence="p.2\n\nNote | detail",
+            parts=("e-secondary",),
+        )
+    ]
+    text = report_markdown(build_reports(ledger, rubric, submissions)[0])
+
+    assert "| Evidence | 4 | 12 |  | p.2 Note \\| detail |" in text
+    assert "| Citations |" in text
+
+
+def test_a_report_shows_the_parts(tmp_path: Path) -> None:
+    rubric, submissions = world(tmp_path)
+    ledger = [Record("1001", "evidence", 4, evidence="p.2", parts=("e-secondary",))]
+    reports = build_reports(ledger, rubric, submissions)
+
+    assert reports[0]["items"][1]["parts"] == ["e-secondary"]
+    assert "**Parts** e-secondary" in report_markdown(reports[0])
+
+
+def test_a_combine_report_shows_band_points(tmp_path: Path) -> None:
+    make_assignment(
+        tmp_path,
+        rubric=DEDUCTION_RUBRIC.replace('mode = "deductions"', 'mode = "deductions"\ncombine = true'),
+        policy=POLICY.replace("total_points = 40", "total_points = 10"),
+    )
+    policy = load_policy(tmp_path)
+    gradebook = load_gradebook(tmp_path / "roster/roster.csv")
+    submissions = build_submissions(policy, gradebook, read_mapping(tmp_path / "roster/mapping.csv"))
+    ledger = [
+        Record(
+            "1001",
+            "structure",
+            3,
+            evidence="p.2",
+            parts=("partial", "mostly-correct"),
+        )
+    ]
+    report = build_reports(ledger, rubric_from_policy(policy), submissions)[0]
+
+    assert report["items"][0]["part_points"] == [
+        {"id": "partial", "points": 5, "kind": "band"},
+        {"id": "mostly-correct", "points": 2, "kind": "band"},
+    ]
+
+    text = report_markdown(report)
+
+    assert "`partial` (−5), `mostly-correct` (−2)" in text
+    assert "**Deduction** `partial` (−5), `mostly-correct` (−2)" in text
 
 
 def test_the_json_matches_the_markdown(tmp_path: Path) -> None:

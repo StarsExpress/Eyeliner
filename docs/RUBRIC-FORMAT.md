@@ -104,6 +104,17 @@ Checked: at least one checkpoint; unique ids inside the item; each above zero; *
 up to the item's `points` exactly**. The ledger accepts any sum of a subset, so `17` is expressible
 here but `8 out of 20` on a `levels` item is not.
 
+The record carries the set, not only the sum:
+
+```
+eyeliner grade record --submission 1001 --item evidence --points 4 \
+  --checkpoint e-secondary --evidence "p.2" \
+  --rationale "The secondary source is quoted; primary and analysis are not."
+```
+
+The score may be omitted when `--checkpoint` is given; the engine sums the parts. A later person can
+replace the set with `grade adjust --checkpoint ...`; the old record stays in the `supersedes` chain.
+
 ### `deductions` — the Gradescope manual-rubric screen
 
 Gradescope writes its manual rubric the other way round: the question is worth N, and each row is a
@@ -160,6 +171,17 @@ re-reading of fifty scans.
 missing citation"): the score is the item minus any set of bands, floored at 0, and a zero band is
 required so "no mistake" is still writable. Use it when a TA would tick more than one row; leave it
 off when the rows are severity levels of the same failure, which is the usual case.
+
+A combined record names the bands it applied, one `--deduction` per band:
+
+```
+eyeliner grade record --submission 1001 --item structure --points 3 \
+  --deduction partial --deduction mostly-correct --evidence "p.2" \
+  --rationale "Two independent mistakes."
+```
+
+The score may be omitted when the bands are given; the engine subtracts them. `grade adjust` replaces
+the set the same way.
 
 Checked: at least two bands, unique ids and unique amounts (two bands worth the same are two answers
 to one question), and no band may take more than the item is worth.

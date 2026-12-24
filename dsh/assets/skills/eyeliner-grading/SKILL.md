@@ -60,17 +60,18 @@ For each mapped PDF, for each rubric item:
    describes. Quote it or note its page.
 3. **Pick from the allowed set.** `rubric show` lists, per item, exactly which scores exist:
    - `levels`: one of the listed values. Never average two levels, never prorate.
-   - `checkpoints`: the sum of whichever parts are present.
+   - `checkpoints`: the parts you name with `--checkpoint`, summed.
    - `binary`: full or zero.
    - `range`: 0 to max in the given step.
-   - `deductions`: full credit minus one severity band. Name it with `--deduction`.
+   - `deductions`: full credit minus one severity band, named with `--deduction`; a `combine = true` item repeats it.
 4. **Append the record.**
 
 ```
 eyeliner grade record \
   --submission 1001 \
   --item evidence \
-  --points 9 \
+  --checkpoint e-primary \
+  --checkpoint e-secondary \
   --evidence "p.3, 'the two sources disagree about the date'" \
   --rationale "Two sources quoted and tied to the claim; the third is listed but not interpreted."
 ```
@@ -81,6 +82,14 @@ A `deductions` item reads like the Gradescope screen it came from:
 eyeliner grade record --submission 1001 --item structure --points 2 \
   --deduction insufficient --evidence "p.2" \
   --rationale "The paragraphs are in no order, and nothing links the two claims."
+```
+
+A `checkpoints` item records the parts it earned; the score may be omitted and is summed from them:
+
+```
+eyeliner grade record --submission 1001 --item evidence \
+  --checkpoint e-secondary --evidence "p.2" \
+  --rationale "The secondary source is quoted; primary and analysis are not."
 ```
 
 The command validates against the rubric and the mapping before writing. If it prints a refusal, fix
@@ -136,3 +145,4 @@ report on every student's Canvas submission.
 - Never mention a student's name inside a rationale; refer to the page, not the person.
 - Never overwrite `roster/roster.csv` without being asked.
 - Never add `--execute` to `canvas send` without being asked.
+- Run `grade adjust` only on a person's instruction given in this session; put their name in `--grader`, their words in `--reason`, and never use it to correct your own scoring (that is `--resolve`).

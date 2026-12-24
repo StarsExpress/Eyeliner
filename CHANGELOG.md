@@ -3,6 +3,43 @@
 Every release is a git tag, and every grading folder pins one. Read the entry for the version you are
 upgrading to before you re-run anything on a folder that already has grades in it.
 
+## 0.13.0
+
+### Added
+
+- **A `checkpoints` or `combine = true` deductions record now carries the parts it used.** `grade record`
+  takes repeatable `--checkpoint` / `--deduction`, and the score may be omitted and computed from the
+  set. The ids are checked against the rubric and the score.
+- **`grade adjust`** replaces the set on one submission or a batch, as a normal scored record: it keeps
+  the person in `grader`, copies the old evidence and appends `--evidence-note`, and names the old
+  record in `supersedes`.
+- Reports show `**Parts**` in the Markdown and `parts` in the JSON.
+
+### Changed
+
+- `grade record --points N` alone is refused on a `checkpoints` item scoring above 0, and on a
+  `combine = true` item scoring below full: pass `--checkpoint` or `--deduction`. Records already in a
+  ledger are not affected.
+
+### Fixed
+
+- `grade adjust` keeps multi-line evidence inside one report table cell, so the rows after it still render.
+- A `combine = true` item refuses `--points 0` without the bands that took it there.
+- Blank `--grader`, `--reason` or `--evidence-note` is refused.
+- `validate` applies the rubric shape, score and parts checks to the latest record only, so a superseded record no longer blocks `--resolve`, `--confirm` or `adjust` after a rubric change.
+- Decimal part sums are rounded to three places, so a `0.7 + 0.2 + 0.1` combine set can reach zero.
+
+### Notes
+
+- A record written before this release has no `parts` and still validates from its score. A 0.13.0
+  ledger with `parts` is refused by an older engine, because the field is unknown there.
+- A `combine = true` record stores its bands in `parts`, so the report's `deduction` is null and
+  `part_points` carries each band's points. A script that read `deduction` should read `part_points`
+  for those items.
+- `--deduction` on a non-scored status is now refused; it used to be accepted.
+- This is the first half of the human review loop. Acceptance, rulings, `hard`/`soft` and the ordered
+  tier move are not in this release.
+
 ## 0.12.1
 
 ### Added

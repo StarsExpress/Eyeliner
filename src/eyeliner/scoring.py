@@ -46,6 +46,7 @@ FIELDS = (
     "evidence",
     "rationale",
     "deduction",
+    "parts",
     "grader",
     "at",
     "id",
@@ -94,9 +95,19 @@ def item_stamps(item: Item) -> tuple[str, str]:
     return _digest(shape), _digest(text)
 
 
-def record_id(submission: str, item: str, at: str, status: str, points: float) -> str:
+def record_id(
+    submission: str,
+    item: str,
+    at: str,
+    status: str,
+    points: float,
+    parts: tuple[str, ...] = (),
+) -> str:
     """A short, stable handle for one record, so a later one can name what it replaces."""
     material = f"{submission}|{item}|{at}|{status}|{points}"
+
+    if parts:
+        material += "|" + ",".join(parts)
 
     return hashlib.sha256(material.encode("utf-8")).hexdigest()[:12]
 
@@ -114,6 +125,7 @@ class Record:
     evidence: str = ""
     rationale: str = ""
     deduction: str = ""
+    parts: tuple[str, ...] = ()
     grader: str = ""
     at: str = ""
     id: str = ""
@@ -124,7 +136,7 @@ class Record:
     confirm: bool = False
 
     def as_line(self) -> dict[str, object]:
-        return {
+        line: dict[str, object] = {
             "submission": self.submission,
             "item": self.item,
             "points": self.points,
@@ -141,6 +153,11 @@ class Record:
             "text": self.text,
             "confirm": self.confirm,
         }
+
+        if self.parts:
+            line["parts"] = list(self.parts)
+
+        return line
 
 
 @dataclass(frozen=True)
@@ -195,7 +212,9 @@ def read_ledger(path: Path) -> list[Record]:
 
         if unknown:
             raise ScoringError(
-                f"{path} line {number}: unknown field(s) {unknown} (known: {', '.join(FIELDS)})"
+                f"{path} line {number}: unknown field(s) {unknown} "
+                f"(known: {', '.join(FIELDS)}); the ledger may have been written by a newer "
+                "eyeliner — check the engine pinned in .eyeliner/eyeliner.toml"
             )
 
         missing = [field for field in REQUIRED_FIELDS if not data.get(field)]
@@ -209,13 +228,20 @@ def read_ledger(path: Path) -> list[Record]:
         except (TypeError, ValueError) as error:
             raise ScoringError(f"{path} line {number}: points must be a number") from error
 
+        raw_parts = data.get("parts", [])
+
+        if not isinstance(raw_parts, list) or not all(isinstance(part, str) for part in raw_parts):
+            raise ScoringError(f"{path} line {number}: parts must be a list of strings")
+
         submission = str(data["submission"])
         item = str(data["item"])
         status = str(data["status"])
         at = str(data.get("at", ""))
         # A ledger written before records carried ids still has to be resoluble: the handle is a
         # function of fields that never change after the line is written.
-        ident = str(data.get("id", "")) or record_id(submission, item, at, status, points)
+        ident = str(data.get("id", "")) or record_id(
+            submission, item, at, status, points, tuple(raw_parts)
+        )
 
         records.append(
             Record(
@@ -226,6 +252,7 @@ def read_ledger(path: Path) -> list[Record]:
                 evidence=str(data.get("evidence", "")),
                 rationale=str(data.get("rationale", "")),
                 deduction=str(data.get("deduction", "")),
+                parts=tuple(raw_parts),
                 grader=str(data.get("grader", "")),
                 at=at,
                 id=ident,
@@ -289,6 +316,9 @@ def validate(
 
         latest[(record.submission, record.item)] = record
 
+    for record in latest.values():
+        where = f"{record.submission} / {record.item}"
+
         if record.status not in STATUSES:
             problems.append(f"{where}: status must be one of {list(STATUSES)}")
 
@@ -329,6 +359,9 @@ def validate(
         if record.deduction:
             problems.extend(_check_band(item, record, where))
 
+        if record.parts:
+            problems.extend(_check_parts(item, record, where))
+
     if require_all_items:
         for submission in submissions:
             if skip and submission.id in skip:
@@ -347,6 +380,49 @@ def validate(
                 )
 
     return problems
+
+
+def _check_parts(item: Item, record: Record, where: str) -> list[str]:
+    """A part set must name real checkpoints or bands and add up to the recorded score."""
+    if item.mode == "checkpoints":
+        known = {checkpoint.id: checkpoint.points for checkpoint in item.checkpoints}
+        kind = "checkpoint"
+
+    elif item.mode == "deductions" and item.combine:
+        known = {band.id: band.points for band in item.deductions}
+        kind = "band"
+
+    else:
+        return [
+            f"{where}: parts are only for checkpoints and combine = true deductions"
+        ]
+
+    if len(set(record.parts)) != len(record.parts):
+        return [f"{where}: a {kind} appears more than once in parts"]
+
+    unknown = [part for part in record.parts if part not in known]
+
+    if unknown:
+        known_ids = ", ".join(sorted(known))
+
+        return [
+            f"{where}: no {kind} '{unknown[0]}' on '{item.id}' (known: {known_ids})"
+        ]
+
+    if item.mode == "checkpoints":
+        expected = round(sum(known[part] for part in record.parts), 3)
+
+    else:
+        expected = round(
+            max(item.points - sum(known[part] for part in record.parts), 0.0), 3
+        )
+
+    if not math.isclose(expected, record.points):
+        return [
+            f"{where}: parts add up to {fmt(expected)} points, not {fmt(record.points)}"
+        ]
+
+    return []
 
 
 def _check_band(item: Item, record: Record, where: str) -> list[str]:

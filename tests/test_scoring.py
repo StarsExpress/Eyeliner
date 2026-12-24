@@ -58,6 +58,90 @@ def test_a_checkpoint_sum_is_allowed(tmp_path: Path) -> None:
     assert validate(ledger, rubric, submissions, require_all_items=False) == []
 
 
+def test_a_checkpoints_record_with_parts_is_clean(tmp_path: Path) -> None:
+    rubric, submissions = context(tmp_path)
+    ledger = [
+        Record("1001", "evidence", 4, evidence="p.1", parts=("e-secondary",))
+    ]
+
+    assert validate(ledger, rubric, submissions, require_all_items=False) == []
+
+
+def test_parts_that_do_not_add_up_are_refused(tmp_path: Path) -> None:
+    rubric, submissions = context(tmp_path)
+    ledger = [
+        Record("1001", "evidence", 9, evidence="p.1", parts=("e-secondary",))
+    ]
+
+    found = validate(ledger, rubric, submissions, require_all_items=False)
+
+    assert any("parts add up" in problem for problem in found)
+
+
+def test_an_unknown_part_is_refused(tmp_path: Path) -> None:
+    rubric, submissions = context(tmp_path)
+    ledger = [
+        Record("1001", "evidence", 4, evidence="p.1", parts=("nope",))
+    ]
+
+    found = validate(ledger, rubric, submissions, require_all_items=False)
+
+    assert any("no checkpoint 'nope'" in problem for problem in found)
+
+
+def test_parts_on_a_levels_item_are_refused(tmp_path: Path) -> None:
+    rubric, submissions = context(tmp_path)
+    ledger = [Record("1001", "thesis", 9, evidence="p.1", parts=("x",))]
+
+    found = validate(ledger, rubric, submissions, require_all_items=False)
+
+    assert any("parts are only" in problem for problem in found)
+
+
+def test_a_combine_record_with_bands_is_clean(tmp_path: Path) -> None:
+    make_assignment(
+        tmp_path,
+        rubric=DEDUCTION_RUBRIC.replace('mode = "deductions"', 'mode = "deductions"\ncombine = true'),
+        policy=POLICY.replace("total_points = 40", "total_points = 10"),
+    )
+    policy = load_policy(tmp_path)
+    gradebook = load_gradebook(tmp_path / "roster/roster.csv")
+    submissions = build_submissions(policy, gradebook, read_mapping(tmp_path / "roster/mapping.csv"))
+    ledger = [
+        Record(
+            "1001",
+            "structure",
+            3,
+            evidence="p.2",
+            parts=("partial", "mostly-correct"),
+        )
+    ]
+
+    assert validate(
+        ledger, rubric_from_policy(policy), submissions, require_all_items=False
+    ) == []
+
+
+def test_a_combine_record_whose_bands_do_not_add_up_is_refused(tmp_path: Path) -> None:
+    make_assignment(
+        tmp_path,
+        rubric=DEDUCTION_RUBRIC.replace('mode = "deductions"', 'mode = "deductions"\ncombine = true'),
+        policy=POLICY.replace("total_points = 40", "total_points = 10"),
+    )
+    policy = load_policy(tmp_path)
+    gradebook = load_gradebook(tmp_path / "roster/roster.csv")
+    submissions = build_submissions(policy, gradebook, read_mapping(tmp_path / "roster/mapping.csv"))
+    ledger = [
+        Record("1001", "structure", 8, evidence="p.2", parts=("partial", "mostly-correct"))
+    ]
+
+    found = validate(
+        ledger, rubric_from_policy(policy), submissions, require_all_items=False
+    )
+
+    assert any("parts add up" in problem for problem in found)
+
+
 def test_a_score_without_evidence_is_refused(tmp_path: Path) -> None:
     rubric, submissions = context(tmp_path)
     ledger = read_ledger(
@@ -135,6 +219,98 @@ def test_uncovered_closes_an_item_without_a_score(tmp_path: Path) -> None:
 
     assert row.uncovered == 1
     assert row.resolved
+
+
+DECIMAL_RUBRIC = """
+[rubric]
+id = "decimal"
+title = "Decimal bands"
+total_points = 1
+
+[[items]]
+id = "micro"
+title = "Micro"
+points = 1
+mode = "deductions"
+combine = true
+evidence = "none"
+
+[[items.deductions]]
+id = "a"
+points = 0.7
+descriptor = "A."
+
+[[items.deductions]]
+id = "b"
+points = 0.2
+descriptor = "B."
+
+[[items.deductions]]
+id = "c"
+points = 0.1
+descriptor = "C."
+
+[[items.deductions]]
+id = "none"
+points = 0
+descriptor = "None."
+"""
+
+
+def test_decimal_bands_that_sum_to_zero_are_clean(tmp_path: Path) -> None:
+    make_assignment(
+        tmp_path,
+        rubric=DECIMAL_RUBRIC,
+        policy=POLICY.replace("total_points = 40", "total_points = 1"),
+    )
+    policy = load_policy(tmp_path)
+    gradebook = load_gradebook(tmp_path / "roster/roster.csv")
+    submissions = build_submissions(policy, gradebook, read_mapping(tmp_path / "roster/mapping.csv"))
+    ledger = [
+        Record("1001", "micro", 0.0, evidence="", parts=("a", "b", "c"))
+    ]
+
+    assert validate(
+        ledger, rubric_from_policy(policy), submissions, require_all_items=False
+    ) == []
+
+
+def test_a_superseded_shape_does_not_block_its_replacement(tmp_path: Path) -> None:
+    rubric, submissions = context(tmp_path)
+    item = rubric.item("thesis")
+    old = Record(
+        "1001", "thesis", 9, evidence="p.1", version="0", shape="dead", id="old"
+    )
+    new = Record(
+        "1001",
+        "thesis",
+        12,
+        evidence="p.2",
+        version=rubric.version,
+        shape=item_stamps(item)[0],
+        id="new",
+        supersedes="old",
+    )
+
+    assert validate([old, new], rubric, submissions, require_all_items=False) == []
+
+
+def test_a_superseded_parts_error_does_not_block_its_replacement(tmp_path: Path) -> None:
+    rubric, submissions = context(tmp_path)
+    old = Record(
+        "1001", "evidence", 9, evidence="p.1", parts=("nope",), id="old"
+    )
+    new = Record(
+        "1001",
+        "evidence",
+        4,
+        evidence="p.2",
+        parts=("e-secondary",),
+        id="new",
+        supersedes="old",
+    )
+
+    assert validate([old, new], rubric, submissions, require_all_items=False) == []
 
 
 def test_a_shape_change_is_refused(tmp_path: Path) -> None:
@@ -243,13 +419,17 @@ def test_totals_count_needs_human_and_students_separately(tmp_path: Path) -> Non
 
 def test_the_ledger_round_trips(tmp_path: Path) -> None:
     path = tmp_path / "scores.jsonl"
-    records = [Record("1001", "thesis", 9, evidence="p.1", rationale="ok")]
+    records = [
+        Record("1001", "thesis", 9, evidence="p.1", rationale="ok"),
+        Record("1001", "evidence", 4, evidence="p.1", parts=("e-secondary",)),
+    ]
 
     append_ledger(path, records)
     read_back = read_ledger(path)
 
     assert read_back[0].points == 9
     assert read_back[0].submission == "1001"
+    assert read_back[1].parts == ("e-secondary",)
 
 
 def test_a_bad_line_names_its_number(tmp_path: Path) -> None:
@@ -266,8 +446,11 @@ def test_an_unknown_field_is_refused(tmp_path: Path) -> None:
         '{"submission": "1", "item": "thesis", "status": "scored", "points": 1, "pnoints": 2}\n',
     )
 
-    with pytest.raises(ScoringError, match="unknown field"):
+    with pytest.raises(ScoringError, match="unknown field") as error:
         read_ledger(path)
+
+    assert "newer eyeliner" in str(error.value)
+    assert "eyeliner.toml" in str(error.value)
 
 
 def test_a_missing_ledger_is_empty_not_an_error(tmp_path: Path) -> None:

@@ -80,7 +80,8 @@ For each PDF, for each item:
 eyeliner grade record \
   --submission 1001 \
   --item evidence \
-  --points 9 \
+  --checkpoint e-primary \
+  --checkpoint e-secondary \
   --evidence "p.3, 'the two sources disagree about the date'" \
   --rationale "Two sources quoted and tied to the claim; the third is listed but not interpreted."
 ```
@@ -115,7 +116,8 @@ A `needs_human` is not a zero and never becomes one on its own. It counts in `gr
 A person closes it with a resolution record, which replaces the note instead of rewriting it:
 
 ```
-eyeliner grade record --submission 1001 --item evidence --points 9 \
+eyeliner grade record --submission 1001 --item evidence \
+  --checkpoint e-primary --checkpoint e-secondary \
   --evidence "p.3, from the re-scan" \
   --rationale "The re-scan arrived; the claim is supported." --resolve
 ```
@@ -153,19 +155,55 @@ eyeliner grade record --submission 1001 --item thesis \
   --rationale "Read the new wording; the score stands." --confirm
 ```
 
-`--confirm` copies the record it replaces — points, status, deduction, evidence — and marks the new
+`--confirm` copies the record it replaces — points, status, deduction, parts, evidence — and marks the new
 line as a confirmation, so a reader can tell "re-scored" from "looked, and kept".
 
 If a `shape` moved while `rubric.version` did not, `grade check` says so by name: an item that changed
 without a bump makes every later reading of the ledger ambiguous.
 
+## Adjusting a checkpoints or combine item
+
+For a `checkpoints` item or a `combine = true` deductions item, the judgment is a set of parts, not
+only a total. A person who disagrees with the set replaces it:
+
+```
+eyeliner grade adjust --submission 1001 --item evidence \
+  --checkpoint e-secondary \
+  --grader "Yuan Jack Yao" \
+  --reason "Primary and analysis were not met; secondary is the one that is." \
+  --evidence-note "The secondary source is the part that is actually quoted."
+```
+
+The new record is a normal scored record: it carries the target `parts`, keeps the person in
+`grader`, copies the old evidence and appends the note, and names the old record in `supersedes`.
+`--submission` repeats for a batch. A submission with no record for the item refuses the batch as a
+probable typo; a latest record that is `needs_human`, `excluded` or `uncovered` is skipped by name and
+the rest still runs. The score is computed from the set, so it is always a score the item allows.
+
+`grade adjust` always names at least one part and refuses an empty target set. To say that no
+checkpoint was earned, resolve with the evidence and the person's name:
+
+```
+eyeliner grade record --submission 1001 --item evidence --points 0 \
+  --grader "Yuan Jack Yao" \
+  --evidence "p.2, the checklist has none of the three parts" \
+  --rationale "No checkpoint was earned." --resolve
+```
+
+On a combine item an empty set is full marks; to give another score, name the bands that produce it —
+for zero, the bands that take the whole item away.
+
+`--reason` and `--evidence-note` are printed in the student's report; do not put an internal remark
+there.
+
 ## What a record is
 
 ```json
-{"submission": "1001", "item": "evidence", "points": 9, "status": "scored",
+{"submission": "1001", "item": "evidence", "points": 4, "status": "scored",
  "evidence": "p.3, 'the two sources disagree about the date'",
- "rationale": "Two sources quoted and tied to the claim; the third is listed but not interpreted.",
- "deduction": "", "grader": "eyeliner/agent", "at": "2026-12-08T09:50:00-05:00"}
+ "rationale": "The secondary source is quoted; primary and analysis are not.",
+ "deduction": "", "parts": ["e-secondary"],
+ "grader": "eyeliner/agent", "at": "2026-12-08T09:50:00-05:00"}
 ```
 
 - `submission` — the PDF's name without `.pdf`, never a student.
@@ -175,7 +213,10 @@ without a bump makes every later reading of the ledger ambiguous.
 - `evidence` — the page or quote the score stands on; required by the item. A page is the PDF's own
   index, cover as page 1; when the printed number differs, write `p.3 (printed 2)`.
 - `rationale` — one sentence a TA could defend to the student.
-- `deduction` — the severity band applied, for a `deductions` item; checked against the score.
+- `deduction` — the one severity band applied, for a single-band `deductions` item; checked against
+  the score.
+- `parts` — the checkpoint ids earned, or the band ids applied on a `combine = true` item; checked
+  against the score. Empty for every other mode, and for a record written before 0.13.0.
 
 The ledger is append-only JSON Lines. Never rewrite a line by hand; a wrong score is corrected
 deliberately and visibly, not by editing history.

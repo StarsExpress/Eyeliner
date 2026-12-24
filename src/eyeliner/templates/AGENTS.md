@@ -60,7 +60,9 @@ When the printed number differs, cite the file's index and mention the other —
 3. **Grade one PDF at a time.** For each rubric item: find the evidence on the page first, then pick a
    score the item allows, then write it:
    `eyeliner grade record --submission <id> --item <id> --points <n> --evidence "<page or quote>" --rationale "<one sentence>"`.
-   A `deductions` item also takes `--deduction <band>`.
+   A `deductions` item also takes `--deduction <band>`, repeated on a `combine = true` item. A
+   `checkpoints` item takes `--checkpoint <id>` for each part earned; the score may be omitted and is
+   summed from them.
 4. **Finish.** `eyeliner grade check` must exit 0; `eyeliner grade summary` shows the totals and
    each submission's members.
    `eyeliner grade status` lists what is still open — the items with no record, and the ones
@@ -80,6 +82,9 @@ When the printed number differs, cite the file's index and mention the other —
   a human exactly what to open.
 - A `needs_human` stays a question until a human answers it; close it with `grade record --resolve`,
   never by rewriting the ledger.
+- Run `grade adjust` only on a person's instruction given in this session; put their name in
+  `--grader`, their words in `--reason`, and never use it to correct your own scoring (that is
+  `--resolve`).
 - When the rubric changes under scores already written, `grade check` names them. A changed shape is
   re-scored or confirmed with `--resolve` / `--confirm`; a changed wording is confirmed.
 - Never guess a student when a name matches more than one person.

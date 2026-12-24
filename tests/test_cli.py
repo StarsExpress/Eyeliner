@@ -12,6 +12,7 @@ from eyeliner.gradebook import load_gradebook
 from eyeliner.rubric import load_rubric
 from eyeliner.scoring import read_ledger
 from helpers import (
+    DEDUCTION_RUBRIC,
     GRADEBOOK,
     POLICY,
     full_ledger,
@@ -470,6 +471,369 @@ def test_resolve_without_a_record_is_refused(tmp_path: Path) -> None:
 
     assert code == 1
     assert not (tmp_path / "grades/scores.jsonl").exists()
+
+
+def test_grade_record_writes_the_checkpoint_set(tmp_path: Path) -> None:
+    make_assignment(tmp_path)
+
+    assert main(
+        [
+            "grade", "record", "--root", str(tmp_path),
+            "--submission", "1001", "--item", "evidence",
+            "--checkpoint", "e-secondary",
+            "--evidence", "p.1", "--rationale", "Secondary only.",
+        ]
+    ) == 0
+
+    record = read_ledger(tmp_path / "grades/scores.jsonl")[0]
+
+    assert record.points == 4
+    assert record.parts == ("e-secondary",)
+
+
+def test_grade_record_refuses_a_checkpoints_item_without_parts(tmp_path: Path, capsys) -> None:
+    make_assignment(tmp_path)
+
+    assert main(
+        [
+            "grade", "record", "--root", str(tmp_path),
+            "--submission", "1001", "--item", "evidence",
+            "--points", "9", "--evidence", "p.1", "--rationale", "No set.",
+        ]
+    ) == 2
+
+    assert "pass --checkpoint" in capsys.readouterr().err
+
+
+def test_grade_record_writes_combined_bands(tmp_path: Path) -> None:
+    make_assignment(
+        tmp_path,
+        rubric=DEDUCTION_RUBRIC.replace('mode = "deductions"', 'mode = "deductions"\ncombine = true'),
+        policy=POLICY.replace("total_points = 40", "total_points = 10"),
+    )
+
+    assert main(
+        [
+            "grade", "record", "--root", str(tmp_path),
+            "--submission", "1001", "--item", "structure",
+            "--points", "3",
+            "--deduction", "partial", "--deduction", "mostly-correct",
+            "--evidence", "p.2", "--rationale", "Two independent mistakes.",
+        ]
+    ) == 0
+
+    record = read_ledger(tmp_path / "grades/scores.jsonl")[0]
+
+    assert record.points == 3
+    assert record.parts == ("partial", "mostly-correct")
+
+
+def test_grade_record_refuses_combine_zero_without_bands(tmp_path: Path, capsys) -> None:
+    make_assignment(
+        tmp_path,
+        rubric=DEDUCTION_RUBRIC.replace('mode = "deductions"', 'mode = "deductions"\ncombine = true'),
+        policy=POLICY.replace("total_points = 40", "total_points = 10"),
+    )
+
+    assert main(
+        [
+            "grade", "record", "--root", str(tmp_path),
+            "--submission", "1001", "--item", "structure",
+            "--points", "0", "--evidence", "p.1", "--rationale", "No bands.",
+        ]
+    ) == 2
+
+    assert "pass --deduction" in capsys.readouterr().err
+    assert not (tmp_path / "grades/scores.jsonl").exists()
+
+
+def test_grade_adjust_refuses_blank_provenance(tmp_path: Path, capsys) -> None:
+    make_assignment(tmp_path)
+    full_ledger(tmp_path)
+
+    assert main(
+        [
+            "grade", "adjust", "--root", str(tmp_path),
+            "--submission", "1001", "--item", "evidence",
+            "--checkpoint", "e-secondary",
+            "--grader", "",
+            "--reason", "Why.",
+            "--evidence-note", "Note.",
+        ]
+    ) == 2
+
+    assert "must not be blank" in capsys.readouterr().err
+
+
+def test_grade_adjust_replaces_a_combined_band_set(tmp_path: Path, capsys) -> None:
+    make_assignment(
+        tmp_path,
+        rubric=DEDUCTION_RUBRIC.replace('mode = "deductions"', 'mode = "deductions"\ncombine = true'),
+        policy=POLICY.replace("total_points = 40", "total_points = 10"),
+    )
+    write_ledger(tmp_path, [record("1001", "structure", 5, evidence="p.2")])
+
+    assert main(
+        [
+            "grade", "adjust", "--root", str(tmp_path),
+            "--submission", "1001", "--item", "structure",
+            "--deduction", "partial", "--deduction", "mostly-correct",
+            "--grader", "Yuan Jack Yao",
+            "--reason", "Two bands apply.",
+            "--evidence-note", "Both mistakes are present.",
+        ]
+    ) == 0
+
+    assert "adjusted 1001 / structure: 5 -> 3" in capsys.readouterr().out
+
+    adjusted = read_ledger(tmp_path / "grades/scores.jsonl")[-1]
+
+    assert adjusted.parts == ("partial", "mostly-correct")
+
+
+def test_grade_record_refuses_an_unknown_checkpoint(tmp_path: Path, capsys) -> None:
+    make_assignment(tmp_path)
+
+    assert main(
+        [
+            "grade", "record", "--root", str(tmp_path),
+            "--submission", "1001", "--item", "evidence",
+            "--checkpoint", "nope",
+            "--evidence", "p.1", "--rationale", "Typo.",
+        ]
+    ) == 1
+
+    assert "no checkpoint 'nope'" in capsys.readouterr().err
+    assert not (tmp_path / "grades/scores.jsonl").exists()
+
+
+def test_grade_record_refuses_an_unknown_checkpoint_beside_a_valid_one(
+    tmp_path: Path, capsys
+) -> None:
+    make_assignment(tmp_path)
+
+    assert main(
+        [
+            "grade", "record", "--root", str(tmp_path),
+            "--submission", "1001", "--item", "evidence",
+            "--checkpoint", "e-primary", "--checkpoint", "nope",
+            "--evidence", "p.1", "--rationale", "One typo.",
+        ]
+    ) == 1
+
+    assert "no checkpoint 'nope'" in capsys.readouterr().err
+    assert not (tmp_path / "grades/scores.jsonl").exists()
+
+
+def test_grade_record_refuses_an_unknown_band_on_a_combine_item(
+    tmp_path: Path, capsys
+) -> None:
+    make_assignment(
+        tmp_path,
+        rubric=DEDUCTION_RUBRIC.replace('mode = "deductions"', 'mode = "deductions"\ncombine = true'),
+        policy=POLICY.replace("total_points = 40", "total_points = 10"),
+    )
+
+    assert main(
+        [
+            "grade", "record", "--root", str(tmp_path),
+            "--submission", "1001", "--item", "structure",
+            "--deduction", "nope",
+            "--evidence", "p.1", "--rationale", "Typo.",
+        ]
+    ) == 1
+
+    assert "no band 'nope'" in capsys.readouterr().err
+    assert not (tmp_path / "grades/scores.jsonl").exists()
+
+
+def test_grade_record_refuses_a_repeated_checkpoint(tmp_path: Path, capsys) -> None:
+    make_assignment(tmp_path)
+
+    assert main(
+        [
+            "grade", "record", "--root", str(tmp_path),
+            "--submission", "1001", "--item", "evidence",
+            "--checkpoint", "e-primary", "--checkpoint", "e-primary",
+            "--evidence", "p.1", "--rationale", "Duplicate.",
+        ]
+    ) == 1
+
+    assert "appears more than once" in capsys.readouterr().err
+    assert not (tmp_path / "grades/scores.jsonl").exists()
+
+
+def test_grade_record_refuses_a_repeated_band(tmp_path: Path, capsys) -> None:
+    make_assignment(
+        tmp_path,
+        rubric=DEDUCTION_RUBRIC.replace('mode = "deductions"', 'mode = "deductions"\ncombine = true'),
+        policy=POLICY.replace("total_points = 40", "total_points = 10"),
+    )
+
+    assert main(
+        [
+            "grade", "record", "--root", str(tmp_path),
+            "--submission", "1001", "--item", "structure",
+            "--deduction", "partial", "--deduction", "partial",
+            "--evidence", "p.1", "--rationale", "Duplicate.",
+        ]
+    ) == 1
+
+    assert "appears more than once" in capsys.readouterr().err
+    assert not (tmp_path / "grades/scores.jsonl").exists()
+
+
+def test_grade_record_stores_parts_in_rubric_order(tmp_path: Path) -> None:
+    make_assignment(tmp_path)
+
+    assert main(
+        [
+            "grade", "record", "--root", str(tmp_path),
+            "--submission", "1001", "--item", "evidence",
+            "--checkpoint", "e-analysis", "--checkpoint", "e-primary",
+            "--evidence", "p.1", "--rationale", "Primary and analysis.",
+        ]
+    ) == 0
+
+    record = read_ledger(tmp_path / "grades/scores.jsonl")[0]
+
+    assert record.parts == ("e-primary", "e-analysis")
+    assert record.points == 8
+
+
+def test_grade_adjust_compares_part_sets_not_order(tmp_path: Path, capsys) -> None:
+    make_assignment(tmp_path)
+    full_ledger(tmp_path)
+
+    assert main(
+        [
+            "grade", "adjust", "--root", str(tmp_path),
+            "--submission", "1001", "--item", "evidence",
+            "--checkpoint", "e-primary", "--checkpoint", "e-analysis",
+            "--grader", "Yuan Jack Yao",
+            "--reason", "Primary and analysis.",
+            "--evidence-note", "Both are present.",
+        ]
+    ) == 0
+
+    before = len(read_ledger(tmp_path / "grades/scores.jsonl"))
+    capsys.readouterr()
+
+    assert main(
+        [
+            "grade", "adjust", "--root", str(tmp_path),
+            "--submission", "1001", "--item", "evidence",
+            "--checkpoint", "e-analysis", "--checkpoint", "e-primary",
+            "--grader", "Yuan Jack Yao",
+            "--reason", "Same set.",
+            "--evidence-note", "Same set.",
+        ]
+    ) == 0
+
+    assert "nothing to adjust" in capsys.readouterr().out
+    assert len(read_ledger(tmp_path / "grades/scores.jsonl")) == before
+
+
+def test_grade_adjust_swaps_a_checkpoint_set(tmp_path: Path, capsys) -> None:
+    make_assignment(tmp_path)
+    full_ledger(tmp_path)
+
+    assert main(
+        [
+            "grade", "adjust", "--root", str(tmp_path),
+            "--submission", "1001", "--item", "evidence",
+            "--checkpoint", "e-secondary",
+            "--grader", "Yuan Jack Yao",
+            "--reason", "Primary and analysis were not met.",
+            "--evidence-note", "Counts secondary alone.",
+        ]
+    ) == 0
+
+    out = capsys.readouterr().out
+
+    assert "adjusted 1001 / evidence: 9 -> 4" in out
+
+    record = read_ledger(tmp_path / "grades/scores.jsonl")[-1]
+
+    assert record.parts == ("e-secondary",)
+    assert record.grader == "Yuan Jack Yao"
+    assert "Counts secondary alone." in record.evidence
+    assert main(["grade", "check", "--root", str(tmp_path)]) == 0
+
+
+def test_grade_adjust_refuses_an_unknown_part(tmp_path: Path, capsys) -> None:
+    make_assignment(tmp_path)
+    full_ledger(tmp_path)
+
+    assert main(
+        [
+            "grade", "adjust", "--root", str(tmp_path),
+            "--submission", "1001", "--item", "evidence",
+            "--checkpoint", "nope",
+            "--grader", "Yuan Jack Yao",
+            "--reason", "Typo.",
+            "--evidence-note", "Typo.",
+        ]
+    ) == 2
+
+    assert "no checkpoint nope" in capsys.readouterr().err
+
+
+def test_grade_adjust_refuses_a_submission_with_no_record(tmp_path: Path, capsys) -> None:
+    make_assignment(tmp_path)
+    full_ledger(tmp_path)
+    before = len(read_ledger(tmp_path / "grades/scores.jsonl"))
+
+    assert main(
+        [
+            "grade", "adjust", "--root", str(tmp_path),
+            "--submission", "9999", "--item", "evidence",
+            "--checkpoint", "e-secondary",
+            "--grader", "Yuan Jack Yao",
+            "--reason", "No record.",
+            "--evidence-note", "No record.",
+        ]
+    ) == 1
+
+    assert "9999: no record for evidence" in capsys.readouterr().err
+    assert len(read_ledger(tmp_path / "grades/scores.jsonl")) == before
+
+
+def test_grade_adjust_skips_a_needs_human_base_by_name(tmp_path: Path, capsys) -> None:
+    make_assignment(tmp_path)
+    write_ledger(
+        tmp_path,
+        [
+            record(
+                "1001",
+                "evidence",
+                0,
+                status="needs_human",
+                evidence="",
+                rationale="The scan is blank.",
+            ),
+            record("1002", "evidence", 12, evidence="p.2"),
+        ],
+    )
+
+    assert main(
+        [
+            "grade", "adjust", "--root", str(tmp_path),
+            "--submission", "1001", "--submission", "1002",
+            "--item", "evidence",
+            "--checkpoint", "e-secondary",
+            "--grader", "Yuan Jack Yao",
+            "--reason", "Secondary only.",
+            "--evidence-note", "Counts secondary alone.",
+        ]
+    ) == 0
+
+    out = capsys.readouterr().out
+
+    assert "adjusted 1002 / evidence: 12 -> 4" in out
+    assert "skipped 1001 / evidence: latest record is needs_human, not scored" in out
+    records = read_ledger(tmp_path / "grades/scores.jsonl")
+    assert [record.status for record in records if record.submission == "1001"] == ["needs_human"]
 
 
 def test_status_lists_what_is_still_open(tmp_path: Path, capsys) -> None:
