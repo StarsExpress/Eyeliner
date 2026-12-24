@@ -92,6 +92,23 @@ def test_a_report_shows_the_band(tmp_path: Path) -> None:
     assert "**Deduction** `insufficient` (−8)" in text
 
 
+def test_multiline_evidence_stays_in_one_table_row(tmp_path: Path) -> None:
+    rubric, submissions = world(tmp_path)
+    ledger = [
+        Record(
+            "1001",
+            "evidence",
+            4,
+            evidence="p.2\n\nNote | detail",
+            parts=("e-secondary",),
+        )
+    ]
+    text = report_markdown(build_reports(ledger, rubric, submissions)[0])
+
+    assert "| Evidence | 4 | 12 |  | p.2 Note \\| detail |" in text
+    assert "| Citations |" in text
+
+
 def test_a_report_shows_the_parts(tmp_path: Path) -> None:
     rubric, submissions = world(tmp_path)
     ledger = [Record("1001", "evidence", 4, evidence="p.2", parts=("e-secondary",))]

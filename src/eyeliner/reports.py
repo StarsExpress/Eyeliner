@@ -224,6 +224,11 @@ def load_template(path: Path) -> Template:
     return template
 
 
+def _table_cell(text: str) -> str:
+    """One Markdown table cell: a newline would end the row, and a pipe would add a column."""
+    return " ".join(text.split()).replace("|", "\\|")
+
+
 def _report_fields(report: dict) -> dict[str, str]:
     """The strings a template can place; the two blocks own the table and the item sections."""
     group = ", ".join(report["group"])
@@ -245,9 +250,10 @@ def _report_fields(report: dict) -> dict[str, str]:
         else:
             deduction = ""
 
+        evidence = _table_cell(item["evidence"]) or "—"
         table.append(
-            f"| {item['title']} | {score} | {fmt(item['max_points'])} | {deduction} "
-            f"| {item['evidence'].strip() or '—'} |"
+            f"| {_table_cell(item['title'])} | {score} | {fmt(item['max_points'])} | "
+            f"{deduction} | {evidence} |"
         )
 
         if item["status"] == "scored":

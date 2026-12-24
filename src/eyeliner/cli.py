@@ -734,7 +734,7 @@ def run_grade_record(world: World, arguments: argparse.Namespace) -> int:
                     f"{item.id} is a checkpoints item: pass --checkpoint for every part earned", 2
                 )
 
-            if item.mode == "deductions" and item.combine and points and points < item.points:
+            if item.mode == "deductions" and item.combine and points is not None and points < item.points:
                 return _fail(
                     f"{item.id} combines bands: pass --deduction for every band applied", 2
                 )
@@ -832,6 +832,10 @@ def run_grade_adjust(world: World, arguments: argparse.Namespace) -> int:
         return _fail(f"'{arguments.item}' is not a rubric item", 2)
 
     item = world.rubric.item(arguments.item)
+
+    if not arguments.grader.strip() or not arguments.reason.strip() or not arguments.evidence_note.strip():
+        return _fail("--grader, --reason and --evidence-note must not be blank", 2)
+
     checkpoints = list(arguments.checkpoint or [])
     bands = list(arguments.deduction or [])
 
@@ -1652,11 +1656,15 @@ def build_parser() -> argparse.ArgumentParser:
         help="a band id applied; repeat for the target set",
     )
     adjust.add_argument("--grader", required=True, help="the person making the adjustment")
-    adjust.add_argument("--reason", required=True, help="why the set changed")
+    adjust.add_argument(
+        "--reason",
+        required=True,
+        help="why the set changed; shown in the student report",
+    )
     adjust.add_argument(
         "--evidence-note",
         required=True,
-        help="what the person adds to the agent's evidence",
+        help="what the person adds to the agent's evidence; shown in the report",
     )
 
     check = grade_actions.add_parser("check", help="validate the ledger against the rubric")

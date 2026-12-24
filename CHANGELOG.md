@@ -21,6 +21,12 @@ upgrading to before you re-run anything on a folder that already has grades in i
   `combine = true` item scoring below full: pass `--checkpoint` or `--deduction`. Records already in a
   ledger are not affected.
 
+### Fixed
+
+- `grade adjust` keeps multi-line evidence inside one report table cell, so the rows after it still render.
+- A `combine = true` item refuses `--points 0` without the bands that took it there.
+- Blank `--grader`, `--reason` or `--evidence-note` is refused.
+
 ### Notes
 
 - A record written before this release has no `parts` and still validates from its score. A 0.13.0

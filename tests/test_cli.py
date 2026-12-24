@@ -528,6 +528,69 @@ def test_grade_record_writes_combined_bands(tmp_path: Path) -> None:
     assert record.parts == ("partial", "mostly-correct")
 
 
+def test_grade_record_refuses_combine_zero_without_bands(tmp_path: Path, capsys) -> None:
+    make_assignment(
+        tmp_path,
+        rubric=DEDUCTION_RUBRIC.replace('mode = "deductions"', 'mode = "deductions"\ncombine = true'),
+        policy=POLICY.replace("total_points = 40", "total_points = 10"),
+    )
+
+    assert main(
+        [
+            "grade", "record", "--root", str(tmp_path),
+            "--submission", "1001", "--item", "structure",
+            "--points", "0", "--evidence", "p.1", "--rationale", "No bands.",
+        ]
+    ) == 2
+
+    assert "pass --deduction" in capsys.readouterr().err
+    assert not (tmp_path / "grades/scores.jsonl").exists()
+
+
+def test_grade_adjust_refuses_blank_provenance(tmp_path: Path, capsys) -> None:
+    make_assignment(tmp_path)
+    full_ledger(tmp_path)
+
+    assert main(
+        [
+            "grade", "adjust", "--root", str(tmp_path),
+            "--submission", "1001", "--item", "evidence",
+            "--checkpoint", "e-secondary",
+            "--grader", "",
+            "--reason", "Why.",
+            "--evidence-note", "Note.",
+        ]
+    ) == 2
+
+    assert "must not be blank" in capsys.readouterr().err
+
+
+def test_grade_adjust_replaces_a_combined_band_set(tmp_path: Path, capsys) -> None:
+    make_assignment(
+        tmp_path,
+        rubric=DEDUCTION_RUBRIC.replace('mode = "deductions"', 'mode = "deductions"\ncombine = true'),
+        policy=POLICY.replace("total_points = 40", "total_points = 10"),
+    )
+    write_ledger(tmp_path, [record("1001", "structure", 5, evidence="p.2")])
+
+    assert main(
+        [
+            "grade", "adjust", "--root", str(tmp_path),
+            "--submission", "1001", "--item", "structure",
+            "--deduction", "partial", "--deduction", "mostly-correct",
+            "--grader", "Yuan Jack Yao",
+            "--reason", "Two bands apply.",
+            "--evidence-note", "Both mistakes are present.",
+        ]
+    ) == 0
+
+    assert "adjusted 1001 / structure: 5 -> 3" in capsys.readouterr().out
+
+    adjusted = read_ledger(tmp_path / "grades/scores.jsonl")[-1]
+
+    assert adjusted.parts == ("partial", "mostly-correct")
+
+
 def test_grade_record_refuses_an_unknown_checkpoint(tmp_path: Path, capsys) -> None:
     make_assignment(tmp_path)
 

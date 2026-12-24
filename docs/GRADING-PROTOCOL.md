@@ -178,8 +178,12 @@ The new record is a normal scored record: it carries the target `parts`, keeps t
 probable typo; a latest record that is `needs_human`, `excluded` or `uncovered` is skipped by name and
 the rest still runs. The score is computed from the set, so it is always a score the item allows.
 
-`grade adjust` always names at least one part and refuses an empty target set. To say that no part
-was earned, run `grade record --resolve --points 0`.
+`grade adjust` always names at least one part and refuses an empty target set. To say that no
+checkpoint was earned, run `grade record --resolve --points 0`. On a combine item an empty set is full
+marks; to clear it, name the bands that apply.
+
+`--reason` and `--evidence-note` are printed in the student's report; do not put an internal remark
+there.
 
 ## What a record is
 
