@@ -528,6 +528,98 @@ def test_grade_record_writes_combined_bands(tmp_path: Path) -> None:
     assert record.parts == ("partial", "mostly-correct")
 
 
+def test_grade_record_refuses_an_unknown_checkpoint(tmp_path: Path, capsys) -> None:
+    make_assignment(tmp_path)
+
+    assert main(
+        [
+            "grade", "record", "--root", str(tmp_path),
+            "--submission", "1001", "--item", "evidence",
+            "--checkpoint", "nope",
+            "--evidence", "p.1", "--rationale", "Typo.",
+        ]
+    ) == 1
+
+    assert "no checkpoint 'nope'" in capsys.readouterr().err
+    assert not (tmp_path / "grades/scores.jsonl").exists()
+
+
+def test_grade_record_refuses_an_unknown_checkpoint_beside_a_valid_one(
+    tmp_path: Path, capsys
+) -> None:
+    make_assignment(tmp_path)
+
+    assert main(
+        [
+            "grade", "record", "--root", str(tmp_path),
+            "--submission", "1001", "--item", "evidence",
+            "--checkpoint", "e-primary", "--checkpoint", "nope",
+            "--evidence", "p.1", "--rationale", "One typo.",
+        ]
+    ) == 1
+
+    assert "no checkpoint 'nope'" in capsys.readouterr().err
+    assert not (tmp_path / "grades/scores.jsonl").exists()
+
+
+def test_grade_record_refuses_an_unknown_band_on_a_combine_item(
+    tmp_path: Path, capsys
+) -> None:
+    make_assignment(
+        tmp_path,
+        rubric=DEDUCTION_RUBRIC.replace('mode = "deductions"', 'mode = "deductions"\ncombine = true'),
+        policy=POLICY.replace("total_points = 40", "total_points = 10"),
+    )
+
+    assert main(
+        [
+            "grade", "record", "--root", str(tmp_path),
+            "--submission", "1001", "--item", "structure",
+            "--deduction", "nope",
+            "--evidence", "p.1", "--rationale", "Typo.",
+        ]
+    ) == 1
+
+    assert "no band 'nope'" in capsys.readouterr().err
+    assert not (tmp_path / "grades/scores.jsonl").exists()
+
+
+def test_grade_record_refuses_a_repeated_checkpoint(tmp_path: Path, capsys) -> None:
+    make_assignment(tmp_path)
+
+    assert main(
+        [
+            "grade", "record", "--root", str(tmp_path),
+            "--submission", "1001", "--item", "evidence",
+            "--checkpoint", "e-primary", "--checkpoint", "e-primary",
+            "--evidence", "p.1", "--rationale", "Duplicate.",
+        ]
+    ) == 1
+
+    assert "appears more than once" in capsys.readouterr().err
+    assert not (tmp_path / "grades/scores.jsonl").exists()
+
+
+def test_grade_record_refuses_a_repeated_band(tmp_path: Path, capsys) -> None:
+    make_assignment(
+        tmp_path,
+        rubric=DEDUCTION_RUBRIC.replace('mode = "deductions"', 'mode = "deductions"\ncombine = true'),
+        policy=POLICY.replace("total_points = 40", "total_points = 10"),
+    )
+
+    assert main(
+        [
+            "grade", "record", "--root", str(tmp_path),
+            "--submission", "1001", "--item", "structure",
+            "--deduction", "partial", "--deduction", "partial",
+            "--evidence", "p.1", "--rationale", "Duplicate.",
+        ]
+    ) == 1
+
+    assert "appears more than once" in capsys.readouterr().err
+    assert not (tmp_path / "grades/scores.jsonl").exists()
+
+
 def test_grade_record_stores_parts_in_rubric_order(tmp_path: Path) -> None:
     make_assignment(tmp_path)
 

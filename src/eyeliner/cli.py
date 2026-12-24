@@ -598,16 +598,16 @@ def _mapping_problems(world: World) -> list[str]:
 
 
 def _ordered_parts(item: Item, selected: list[str]) -> tuple[str, ...]:
-    """Keep a part set in the rubric's order, so a report never depends on typing order."""
-    chosen = set(selected)
-
+    """Order a part set by the rubric, keeping unknown ids and repeats for the validator."""
     if item.mode == "checkpoints":
         order = [checkpoint.id for checkpoint in item.checkpoints]
 
     else:
         order = [band.id for band in item.deductions]
 
-    return tuple(part for part in order if part in chosen)
+    rank = {part: index for index, part in enumerate(order)}
+
+    return tuple(sorted(selected, key=lambda part: rank.get(part, len(order))))
 
 
 def run_grade_record(world: World, arguments: argparse.Namespace) -> int:
