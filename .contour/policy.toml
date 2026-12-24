@@ -36,7 +36,7 @@ title = "commit_subject"
 scope = "allow"
 body_sections = ["why", "changes", "tests", "risk"]
 agent_coauthor = "require"
-agent_may_address_review = "on_request"
+agent_may_address_review = "always"
 single_attempted_address_max_steps = 1
 
 # Whether a text ends with a period: allow, forbid or require.
