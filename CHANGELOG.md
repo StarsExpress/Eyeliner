@@ -26,6 +26,8 @@ upgrading to before you re-run anything on a folder that already has grades in i
 - `grade adjust` keeps multi-line evidence inside one report table cell, so the rows after it still render.
 - A `combine = true` item refuses `--points 0` without the bands that took it there.
 - Blank `--grader`, `--reason` or `--evidence-note` is refused.
+- `validate` applies the rubric shape, score and parts checks to the latest record only, so a superseded record no longer blocks `--resolve`, `--confirm` or `adjust` after a rubric change.
+- Decimal part sums are rounded to three places, so a `0.7 + 0.2 + 0.1` combine set can reach zero.
 
 ### Notes
 

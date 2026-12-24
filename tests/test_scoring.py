@@ -221,6 +221,98 @@ def test_uncovered_closes_an_item_without_a_score(tmp_path: Path) -> None:
     assert row.resolved
 
 
+DECIMAL_RUBRIC = """
+[rubric]
+id = "decimal"
+title = "Decimal bands"
+total_points = 1
+
+[[items]]
+id = "micro"
+title = "Micro"
+points = 1
+mode = "deductions"
+combine = true
+evidence = "none"
+
+[[items.deductions]]
+id = "a"
+points = 0.7
+descriptor = "A."
+
+[[items.deductions]]
+id = "b"
+points = 0.2
+descriptor = "B."
+
+[[items.deductions]]
+id = "c"
+points = 0.1
+descriptor = "C."
+
+[[items.deductions]]
+id = "none"
+points = 0
+descriptor = "None."
+"""
+
+
+def test_decimal_bands_that_sum_to_zero_are_clean(tmp_path: Path) -> None:
+    make_assignment(
+        tmp_path,
+        rubric=DECIMAL_RUBRIC,
+        policy=POLICY.replace("total_points = 40", "total_points = 1"),
+    )
+    policy = load_policy(tmp_path)
+    gradebook = load_gradebook(tmp_path / "roster/roster.csv")
+    submissions = build_submissions(policy, gradebook, read_mapping(tmp_path / "roster/mapping.csv"))
+    ledger = [
+        Record("1001", "micro", 0.0, evidence="", parts=("a", "b", "c"))
+    ]
+
+    assert validate(
+        ledger, rubric_from_policy(policy), submissions, require_all_items=False
+    ) == []
+
+
+def test_a_superseded_shape_does_not_block_its_replacement(tmp_path: Path) -> None:
+    rubric, submissions = context(tmp_path)
+    item = rubric.item("thesis")
+    old = Record(
+        "1001", "thesis", 9, evidence="p.1", version="0", shape="dead", id="old"
+    )
+    new = Record(
+        "1001",
+        "thesis",
+        12,
+        evidence="p.2",
+        version=rubric.version,
+        shape=item_stamps(item)[0],
+        id="new",
+        supersedes="old",
+    )
+
+    assert validate([old, new], rubric, submissions, require_all_items=False) == []
+
+
+def test_a_superseded_parts_error_does_not_block_its_replacement(tmp_path: Path) -> None:
+    rubric, submissions = context(tmp_path)
+    old = Record(
+        "1001", "evidence", 9, evidence="p.1", parts=("nope",), id="old"
+    )
+    new = Record(
+        "1001",
+        "evidence",
+        4,
+        evidence="p.2",
+        parts=("e-secondary",),
+        id="new",
+        supersedes="old",
+    )
+
+    assert validate([old, new], rubric, submissions, require_all_items=False) == []
+
+
 def test_a_shape_change_is_refused(tmp_path: Path) -> None:
     rubric, submissions = context(tmp_path)
     record = Record("1001", "thesis", 9, evidence="p.1", version="0", shape="deadbeef", text="x")

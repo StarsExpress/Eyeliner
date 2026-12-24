@@ -691,17 +691,23 @@ def run_grade_record(world: World, arguments: argparse.Namespace) -> int:
 
         if points is None and status == "scored" and item is not None:
             if checkpoints and item.mode == "checkpoints":
-                points = sum(
-                    checkpoint.points
-                    for checkpoint in item.checkpoints
-                    if checkpoint.id in checkpoints
+                points = round(
+                    sum(
+                        checkpoint.points
+                        for checkpoint in item.checkpoints
+                        if checkpoint.id in checkpoints
+                    ),
+                    3,
                 )
 
             elif bands and item.mode == "deductions" and item.combine:
-                points = max(
-                    item.points
-                    - sum(band.points for band in item.deductions if band.id in bands),
-                    0.0,
+                points = round(
+                    max(
+                        item.points
+                        - sum(band.points for band in item.deductions if band.id in bands),
+                        0.0,
+                    ),
+                    3,
                 )
 
         if checkpoints:
@@ -849,7 +855,7 @@ def run_grade_adjust(world: World, arguments: argparse.Namespace) -> int:
 
         known = {checkpoint.id: checkpoint.points for checkpoint in item.checkpoints}
         parts = tuple(checkpoints)
-        points = sum(known[part] for part in parts if part in known)
+        points = round(sum(known[part] for part in parts if part in known), 3)
 
     elif bands:
         if item.mode != "deductions" or not item.combine:
@@ -859,7 +865,10 @@ def run_grade_adjust(world: World, arguments: argparse.Namespace) -> int:
 
         known = {band.id: band.points for band in item.deductions}
         parts = tuple(bands)
-        points = max(item.points - sum(known[part] for part in parts if part in known), 0.0)
+        points = round(
+            max(item.points - sum(known[part] for part in parts if part in known), 0.0),
+            3,
+        )
 
     else:
         return _fail("pass --checkpoint or --deduction with the target set", 2)

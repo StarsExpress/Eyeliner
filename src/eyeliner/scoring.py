@@ -316,6 +316,9 @@ def validate(
 
         latest[(record.submission, record.item)] = record
 
+    for record in latest.values():
+        where = f"{record.submission} / {record.item}"
+
         if record.status not in STATUSES:
             problems.append(f"{where}: status must be one of {list(STATUSES)}")
 
@@ -407,10 +410,12 @@ def _check_parts(item: Item, record: Record, where: str) -> list[str]:
         ]
 
     if item.mode == "checkpoints":
-        expected = sum(known[part] for part in record.parts)
+        expected = round(sum(known[part] for part in record.parts), 3)
 
     else:
-        expected = max(item.points - sum(known[part] for part in record.parts), 0.0)
+        expected = round(
+            max(item.points - sum(known[part] for part in record.parts), 0.0), 3
+        )
 
     if not math.isclose(expected, record.points):
         return [
