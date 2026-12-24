@@ -43,7 +43,7 @@ nothing but a reader would notice.
 - `pytest -q` -> 131 passed.
 
 ### Risk
-Both tools install from their own repositories at `v1.0.0`, so a network-less
+Both tools install from their own repositories at a pinned tag, so a network-less
 CI run cannot install them.
 ```
 
@@ -74,7 +74,7 @@ nothing but a reader would notice.
 - `pytest -q` -> 131 passed.
 
 ### Risk
-Both tools install from their own repositories at `v1.0.0`, so a network-less
+Both tools install from their own repositories at a pinned tag, so a network-less
 CI run cannot install them.
 ```
 

@@ -10,7 +10,7 @@ on:
 
 jobs:
   # Eyeliner itself runs on Python 3.10, so the tests and the style gate run on every supported
-  # version. Contour v1.0.0 needs 3.11 or newer, so the policy gate is its own job on 3.12.
+  # version. Contour v1.2.0 needs 3.11 or newer, so the policy gate is its own job on 3.12.
   tests:
     runs-on: ubuntu-latest
     strategy:
@@ -28,7 +28,7 @@ jobs:
       - name: install
         run: |
           python -m pip install -e . pytest \
-            "blusher @ git+https://github.com/StarsExpress/Blusher@v1.0.0"
+            "blusher @ git+https://github.com/StarsExpress/Blusher@v1.1.0"
 
       - name: tests
         run: python -m pytest -q
@@ -55,7 +55,7 @@ jobs:
       - name: install
         run: |
           python -m pip install \
-            "contour @ git+https://github.com/StarsExpress/Contour@v1.0.0"
+            "contour @ git+https://github.com/StarsExpress/Contour@v1.2.0"
 
       - name: version-control policy
         run: contour check

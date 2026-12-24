@@ -335,7 +335,8 @@ pip install -r requirements-dev.txt
 pytest
 ```
 
-The repository keeps two gates of its own, both pinned to their `v1.0.0` releases and both run by
+The repository keeps two gates of its own, pinned to `contour v1.2.0` and `blusher v1.1.0` in
+[`requirements-dev.txt`](requirements-dev.txt) and run by
 [`.github/workflows/ci.yml`](.github/workflows/ci.yml):
 
 ```
