@@ -354,8 +354,11 @@ def test_an_unknown_field_is_refused(tmp_path: Path) -> None:
         '{"submission": "1", "item": "thesis", "status": "scored", "points": 1, "pnoints": 2}\n',
     )
 
-    with pytest.raises(ScoringError, match="unknown field"):
+    with pytest.raises(ScoringError, match="unknown field") as error:
         read_ledger(path)
+
+    assert "newer eyeliner" in str(error.value)
+    assert "eyeliner.toml" in str(error.value)
 
 
 def test_a_missing_ledger_is_empty_not_an_error(tmp_path: Path) -> None:

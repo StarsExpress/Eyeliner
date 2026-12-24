@@ -212,7 +212,9 @@ def read_ledger(path: Path) -> list[Record]:
 
         if unknown:
             raise ScoringError(
-                f"{path} line {number}: unknown field(s) {unknown} (known: {', '.join(FIELDS)})"
+                f"{path} line {number}: unknown field(s) {unknown} "
+                f"(known: {', '.join(FIELDS)}); the ledger may have been written by a newer "
+                "eyeliner — check the engine pinned in .eyeliner/eyeliner.toml"
             )
 
         missing = [field for field in REQUIRED_FIELDS if not data.get(field)]

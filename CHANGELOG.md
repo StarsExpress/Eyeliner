@@ -15,6 +15,12 @@ upgrading to before you re-run anything on a folder that already has grades in i
   record in `supersedes`.
 - Reports show `**Parts**` in the Markdown and `parts` in the JSON.
 
+### Changed
+
+- `grade record --points N` alone is refused on a `checkpoints` item scoring above 0, and on a
+  `combine = true` item scoring below full: pass `--checkpoint` or `--deduction`. Records already in a
+  ledger are not affected.
+
 ### Notes
 
 - A record written before this release has no `parts` and still validates from its score. A 0.13.0

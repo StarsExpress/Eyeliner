@@ -174,8 +174,12 @@ eyeliner grade adjust --submission 1001 --item evidence \
 
 The new record is a normal scored record: it carries the target `parts`, keeps the person in
 `grader`, copies the old evidence and appends the note, and names the old record in `supersedes`.
-`--submission` repeats for a batch; a submission with no scored record is skipped and counted. The
-score is computed from the set, so it is always a score the item allows.
+`--submission` repeats for a batch. A submission with no record for the item refuses the batch as a
+probable typo; a latest record that is `needs_human`, `excluded` or `uncovered` is skipped by name and
+the rest still runs. The score is computed from the set, so it is always a score the item allows.
+
+`grade adjust` always names at least one part and refuses an empty target set. To say that no part
+was earned, run `grade record --resolve --points 0`.
 
 ## What a record is
 

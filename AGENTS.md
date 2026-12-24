@@ -82,6 +82,9 @@ When the printed number differs, cite the file's index and mention the other —
   a human exactly what to open.
 - A `needs_human` stays a question until a human answers it; close it with `grade record --resolve`,
   never by rewriting the ledger.
+- Run `grade adjust` only on a person's instruction given in this session; put their name in
+  `--grader`, their words in `--reason`, and never use it to correct your own scoring (that is
+  `--resolve`).
 - When the rubric changes under scores already written, `grade check` names them. A changed shape is
   re-scored or confirmed with `--resolve` / `--confirm`; a changed wording is confirmed.
 - Never guess a student when a name matches more than one person.

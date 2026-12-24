@@ -58,6 +58,7 @@ from eyeliner.reports import (
     write_reports,
 )
 from eyeliner.rubric import (
+    Item,
     Rubric,
     RubricError,
     fmt,
@@ -596,6 +597,19 @@ def _mapping_problems(world: World) -> list[str]:
     return found
 
 
+def _ordered_parts(item: Item, selected: list[str]) -> tuple[str, ...]:
+    """Keep a part set in the rubric's order, so a report never depends on typing order."""
+    chosen = set(selected)
+
+    if item.mode == "checkpoints":
+        order = [checkpoint.id for checkpoint in item.checkpoints]
+
+    else:
+        order = [band.id for band in item.deductions]
+
+    return tuple(part for part in order if part in chosen)
+
+
 def run_grade_record(world: World, arguments: argparse.Namespace) -> int:
     """Append ONE record, but only after the checks `grade check` would apply to it.
 
@@ -695,7 +709,7 @@ def run_grade_record(world: World, arguments: argparse.Namespace) -> int:
                     f"{arguments.item} is not a checkpoints item; --checkpoint does not apply", 2
                 )
 
-            parts = tuple(checkpoints)
+            parts = _ordered_parts(item, checkpoints)
 
         elif bands:
             if item is None or item.mode != "deductions":
@@ -704,7 +718,7 @@ def run_grade_record(world: World, arguments: argparse.Namespace) -> int:
                 )
 
             if item.combine:
-                parts = tuple(bands)
+                parts = _ordered_parts(item, bands)
 
             elif len(bands) == 1:
                 deduction = bands[0]
@@ -860,22 +874,31 @@ def run_grade_adjust(world: World, arguments: argparse.Namespace) -> int:
             2,
         )
 
+    parts = _ordered_parts(item, checkpoints or bands)
+
     latest = {(record.submission, record.item): record for record in existing}
     at = datetime.now().astimezone().isoformat(timespec="seconds")
     shape, text = item_stamps(item)
+
     records = []
     changed = []
-    skipped = []
+    skipped: list[tuple[str, str]] = []
+    missing: list[str] = []
 
     for submission in dict.fromkeys(arguments.submission):
         base = latest.get((submission, item.id))
 
-        if base is None or base.status != "scored":
-            skipped.append(submission)
+        if base is None:
+            missing.append(submission)
 
             continue
 
-        if tuple(base.parts) == parts and math.isclose(base.points, points):
+        if base.status != "scored":
+            skipped.append((submission, base.status))
+
+            continue
+
+        if set(base.parts) == set(parts) and math.isclose(base.points, points):
             continue
 
         evidence = base.evidence.strip()
@@ -900,11 +923,25 @@ def run_grade_adjust(world: World, arguments: argparse.Namespace) -> int:
         records.append(record)
         changed.append((base, record))
 
+    if missing:
+        print(f"{PREFIX} refused, nothing was written:", file=sys.stderr)
+
+        for submission in missing:
+            print(
+                f"  {submission}: no record for {item.id}; check the submission id",
+                file=sys.stderr,
+            )
+
+        return 1
+
     if not records:
         print(f"{PREFIX} nothing to adjust")
 
-        if skipped:
-            print(f"{PREFIX} skipped {len(skipped)} submission(s) with no scored record")
+        for submission, status in skipped:
+            print(
+                f"{PREFIX} skipped {submission} / {item.id}: "
+                f"latest record is {status}, not scored"
+            )
 
         return 0
 
@@ -938,8 +975,11 @@ def run_grade_adjust(world: World, arguments: argparse.Namespace) -> int:
             f"{fmt(base.points)} -> {fmt(record.points)} (parts: {', '.join(record.parts)})"
         )
 
-    if skipped:
-        print(f"{PREFIX} skipped {len(skipped)} submission(s) with no scored record")
+    for submission, status in skipped:
+        print(
+            f"{PREFIX} skipped {submission} / {item.id}: "
+            f"latest record is {status}, not scored"
+        )
 
     return 0
 

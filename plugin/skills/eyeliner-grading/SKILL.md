@@ -144,3 +144,4 @@ report on every student's Canvas submission.
 - Never mention a student's name inside a rationale; refer to the page, not the person.
 - Never overwrite `roster/roster.csv` without being asked.
 - Never add `--execute` to `canvas send` without being asked.
+- Run `grade adjust` only on a person's instruction given in this session; put their name in `--grader`, their words in `--reason`, and never use it to correct your own scoring (that is `--resolve`).
