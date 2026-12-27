@@ -14,8 +14,8 @@
 
 > [!TIP]
 > **First time here?** [QUICKSTART.md](docs/QUICKSTART.md) is the one-page version for a grader:
-> install, check the folder, let the agent map and grade, then export. Come back to this page when you
-> need to know *why* something is refused.
+> install, check the folder, let the agent map and grade, then export. The pages under `docs/` and
+> `runbook/` say *why* something is refused; this page holds the shortest version.
 
 ## Contents
 
@@ -156,10 +156,14 @@ eyeliner submissions map 1001 --student alice --student bob   # A group report.
 The agent reads each scan and records one score per item, with its evidence:
 
 ```
-eyeliner grade record --submission 1001 --item structure --points 5 \
-    --deduction partial --evidence "p.2" --rationale "Ordered, but no transitions."
+eyeliner grade record --submission 1001 --item q1-1 --points 3 \
+    --deduction partial --evidence "p.2" --rationale "Named, but not defended."
 eyeliner grade check                   # No unsupported score, no missing item.
 ```
+
+`init` writes a scaffold with `q1-1` and `q1-2` under group `Q1`; the real items come from the
+assignment's rubric. What the flags allow is in [RUBRIC-FORMAT.md](docs/RUBRIC-FORMAT.md) and
+[QUICKSTART.md](docs/QUICKSTART.md).
 
 And out:
 

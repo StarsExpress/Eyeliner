@@ -48,9 +48,10 @@ def test_the_version_agrees_in_every_place() -> None:
     assert plugin["version"] == version
     assert bundle["version"] == version
 
-    # Every three-part version string on the two install pages names the released version, with or
+    # Every three-part version string on the two install pages must name this release, with or
     # without the tag's "v" prefix: the install lines, the requirements-dev example, the publish
-    # line, and prose such as "# prints 0.13.0".
+    # line, and prose such as "# prints 0.13.0". The breadth is the point: these pages are copied
+    # into grading folders, so a dependency's version or any other stray number fails the suite.
     pattern = re.compile(r"v?\d+\.\d+\.\d+")
     # The README carries two Eyeliner pins (the pip install line and the requirements-dev example)
     # and QUICKSTART carries two (its two install commands); every one of them ends in the exact
