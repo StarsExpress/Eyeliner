@@ -112,6 +112,8 @@ Not built yet: PDF page splitting or OCR (an agent reads the scan with its own f
 the submitters off the cover page automatically, per-student adjustment inside a group, re-grading
 after a rubric edit, and any similarity check between submissions.
 
+<a id="install"></a>
+
 ## Install
 
 Python 3.10 or newer. The engine and the agent plugin are separate: install the engine, then the
@@ -258,6 +260,8 @@ table, adding up to the total you pass. Copy the pair for the rest, or append on
 > The total is per assignment. `rubric.total_points` is this assignment's number, and every command
 > takes it from there — nothing in the engine assumes 40, 10 or any other value. The full format,
 > including how to port a Gradescope manual rubric, is in [RUBRIC-FORMAT.md](docs/RUBRIC-FORMAT.md).
+
+<a id="grading-protocol"></a>
 
 ## Grading protocol
 
