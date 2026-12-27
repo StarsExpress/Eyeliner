@@ -2,9 +2,9 @@
 #   contour check      -> the commit/branch/PR policy in .contour/policy.toml
 #   blusher check .    -> formatting, style and naming, configured in pyproject.toml
 #
-# Contour v1.3.0 needs Python 3.11 or newer. Eyeliner, pytest and Blusher run on 3.10 as well, so on
+# Contour v1.4.0 needs Python 3.11 or newer. Eyeliner, pytest and Blusher run on 3.10 as well, so on
 # 3.10 pip skips Contour and everything except `contour check` still works.
 
 pytest>=8
-contour @ git+https://github.com/StarsExpress/Contour@v1.3.0 ; python_version >= "3.11"
+contour @ git+https://github.com/StarsExpress/Contour@v1.4.0 ; python_version >= "3.11"
 blusher @ git+https://github.com/StarsExpress/Blusher@v1.1.0
