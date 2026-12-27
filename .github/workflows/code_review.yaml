@@ -136,7 +136,11 @@ jobs:
           ' >/dev/null 2> validate.err; then
             rm -f validate.err
             if REVIEW=$(printf '%s' "$STRUCTURED" | jq -r --arg truncated "$TRUNCATED" '
-              def items($s): [.[] | select(.severity == $s) | "- " + (.body | gsub("\r\n?"; "\n") | gsub("\n"; "\n  "))]
+              def items($s): [.[] | select(.severity == $s) | "- " + (.body
+                | gsub("\r\n?"; "\n")
+                | gsub("^\\s+"; "")
+                | if startswith("-") then "\\(" + .[1:] else . end
+                | gsub("\n"; "\n  "))]
                 | if length == 0 then "- None." else join("\n") end;
               def section: "#### Blocking\n\(items("blocking"))\n#### Non-blocking\n\(items("non-blocking"))";
               ([.unchecked[] | select(.severity == "blocking")] | length) as $open
