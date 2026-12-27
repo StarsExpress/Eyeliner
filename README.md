@@ -45,7 +45,7 @@ ledger is where a wobbly grade shows up before it reaches the gradebook.**
 
 It covers the half a person grades with a pen: the scanned PDFs a class hands in, whatever they are
 worth (40 points for an essay, 10 for a short response), and the Canvas gradebook a grader
-downloaded. Pairs with [Primer](https://github.com/StarsExpress/Primer) for the coding half.
+downloaded. Pairs with [Primer](https://github.com/StarsExpress/Primer) v0.6.1 for the coding half.
 
 ## How a grading folder is laid out
 
