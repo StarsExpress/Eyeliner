@@ -77,12 +77,12 @@ grading-folder/
 1. **A score is never invented.** Every item says in advance which scores it allows; the validator refuses anything else.
 2. **Every score carries its evidence.** A record names the page or quotes the line it stands on; work nobody could read is `needs_human`, never a silent zero.
 3. **A group is graded once.** The ledger is keyed by the hand-in, so members of one group cannot disagree about their shared score.
-4. **The mapping is the only place a PDF meets a person.** It is checked before anything is scored, and an ambiguous name stops the run.
+4. **The mapping is the only place a PDF meets a person.** It is checked before anything is scored, and an ambiguous name leaves that PDF unmapped; the export waits for it.
 5. **Fail closed.** No policy, an unknown key, a rubric that does not add up, a missing gradebook, an ambiguous column name: each stops the run.
 6. **The engine is shared; the rubric belongs to the assignment.** Modes and checks live here; points, descriptors and groups live in `<assignment>/.eyeliner/rubric.toml`.
 7. **The download is not the output.** `roster/roster.csv` is what came in; the filled table is `grades/grades.csv`, and nothing writes back over the roster.
 8. **Leave the next grader room.** What is built, what is not, and why are written down, not implied.
-9. **A score already in the roster is not silently replaced.** It keeps its cell and is named; a disagreement is refused by default.
+9. **A score already in the roster is not silently replaced.** A submission the ledger has never seen keeps its cell and is named; a disagreement is refused by default.
 
 ## Status
 
@@ -108,8 +108,8 @@ version. In that file the line is written
 
 > [!IMPORTANT]
 > The tag must exist where `pip` fetches from, or the install fails with "no matching distribution".
-> Publish it with the release (`git push origin v0.13.0`). This section is the only place that names
-> the current tag; other docs point here.
+> Publish it with the release (`git push origin v0.13.0`). This section and the QUICKSTART install
+> line are the only places that name the current tag; other docs point here.
 
 On Python 3.10 `tomli` is installed automatically; on 3.11+ it is not needed.
 
@@ -141,13 +141,15 @@ The bundle is not published to npm; the command points at a checkout. It does no
 
 ## Use
 
-The full workflow, with every flag, is in [QUICKSTART.md](docs/QUICKSTART.md). The shortest flow:
+The full workflow is in [QUICKSTART.md](docs/QUICKSTART.md). The shortest flow:
 
 ```
 eyeliner init --total 40               # Policy + rubric scaffold at THIS assignment's total.
 eyeliner rubric check                  # Rubric must add up before anyone grades.
 eyeliner gradebook columns             # Every column in roster/roster.csv and its points possible.
 eyeliner submissions check             # Every PDF mapped, every login real, who did not submit.
+eyeliner gradebook find "Alice Zhang"  # Name on the PDF -> SIS Login ID.
+eyeliner submissions map 1001 --student alice --student bob   # A group report.
 ```
 
 The agent reads each scan and records one score per item, with its evidence:

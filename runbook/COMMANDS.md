@@ -18,10 +18,10 @@
 
 ## Releasing
 
-1. Bump the version in four places: `src/eyeliner/__init__.py`, `plugin/.claude-plugin/plugin.json`,
-   `dsh/package.json`, and the `pip install "git+…@vX.Y.Z"` line in `README.md`. Also bump
-   `eyeliner @ git+…` in each grading folder's `requirements-dev.txt`, so every grader on an
-   assignment keeps the same version.
+1. Bump the version in five places: `src/eyeliner/__init__.py`, `plugin/.claude-plugin/plugin.json`,
+   `dsh/package.json`, the `pip install "git+…@vX.Y.Z"` line in `README.md`, and the two install
+   lines in `docs/QUICKSTART.md`. Also bump `eyeliner @ git+…` in each grading folder's
+   `requirements-dev.txt`, so every grader on an assignment keeps the same version.
 2. Add the `CHANGELOG.md` entry. A version is tagged only when behavior changes, and the entry names
    what changed, including the migrations a grader has to do.
 3. Run the three gates.
