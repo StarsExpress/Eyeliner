@@ -156,13 +156,14 @@ eyeliner submissions map 1001 --student alice --student bob   # A group report.
 The agent reads each scan and records one score per item, with its evidence:
 
 ```
-eyeliner grade record --submission 1001 --item q1-1 --points 3 \
-    --deduction partial --evidence "p.2" --rationale "Named, but not defended."
+eyeliner grade record --submission 1001 --item q1-1 --points 0 \
+    --deduction missing --evidence "p.2" --rationale "The part is not in the hand-in."
 eyeliner grade check                   # No unsupported score, no missing item.
 ```
 
 `init` writes a scaffold with `q1-1` and `q1-2` under group `Q1`; the real items come from the
-assignment's rubric. What the flags allow is in [RUBRIC-FORMAT.md](docs/RUBRIC-FORMAT.md) and
+assignment's rubric. On the scaffold a `deductions` band names the score: `missing` on a 20-point
+item means 0. What the flags allow is in [RUBRIC-FORMAT.md](docs/RUBRIC-FORMAT.md) and
 [QUICKSTART.md](docs/QUICKSTART.md).
 
 And out:
