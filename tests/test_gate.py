@@ -52,8 +52,10 @@ def test_the_version_agrees_in_every_place() -> None:
     # without the tag's "v" prefix: the install lines, the requirements-dev example, the publish
     # line, and prose such as "# prints 0.13.0".
     pattern = re.compile(r"v?\d+\.\d+\.\d+")
-    # The quoted install lines pin the exact tag on both pages, v and quote included, and the
-    # README's requirements-dev example repeats it without the quote.
+    # The README carries two Eyeliner pins (the pip install line and the requirements-dev example)
+    # and QUICKSTART carries two (its two install commands); every one of them ends in the exact
+    # tag, v included, so no reference can stand in for another.
+    ref = r"git\+https://github\.com/StarsExpress/Eyeliner@[^\"\s`]*"
     pip_line = f'pip install "git+https://github.com/StarsExpress/Eyeliner@v{version}"'
     dev_pin = f"eyeliner @ git+https://github.com/StarsExpress/Eyeliner@v{version}"
 
@@ -62,9 +64,12 @@ def test_the_version_agrees_in_every_place() -> None:
 
     for name, page in (("README.md", readme), ("docs/QUICKSTART.md", quickstart)):
         named = pattern.findall(page)
+        pinned = re.findall(ref, page)
 
         assert named, name
         assert all(v in (version, f"v{version}") for v in named), (name, named)
+        assert len(pinned) == 2, (name, pinned)
+        assert all(p.endswith(f"@v{version}") for p in pinned), (name, pinned)
         assert pip_line in page, name
 
     assert dev_pin in readme

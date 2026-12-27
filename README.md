@@ -87,7 +87,7 @@ grading-folder/
 ## Status
 
 What is built, release by release, and the migrations a grader has to do, are in
-[CHANGELOG.md](CHANGELOG.md). What is not built yet, and why, is in
+[CHANGELOG.md](CHANGELOG.md). What is not built, and what was rejected, is in
 [DECISIONS.md](docs/DECISIONS.md).
 
 ## Install
@@ -109,8 +109,8 @@ version. In that file the line is written
 
 > [!IMPORTANT]
 > The tag must exist where `pip` fetches from, or the install fails with "no matching distribution".
-> Publish it with the release (`git push origin v0.13.0`). This section and the QUICKSTART install
-> line are the only places that name the current tag; other docs point here.
+> Publish it with the release (`git push origin v0.13.0`). This section and QUICKSTART are the only
+> places that name the current tag; other docs point here.
 
 On Python 3.10 `tomli` is installed automatically; on 3.11+ it is not needed.
 
