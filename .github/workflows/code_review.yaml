@@ -107,7 +107,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          STRUCTURED: ${{ needs.review.outputs.review }}
+          STRUCTURED: '{"findings":[{"severity":"maybe","body":"injected invalid payload for the failure-path test"}],"unchecked":[]}'
           REVIEW_RESULT: ${{ needs.review.result }}
           TRUNCATED: ${{ needs.review.outputs.truncated }}
           DIFF_ERROR: ${{ needs.review.outputs.diff_error }}
