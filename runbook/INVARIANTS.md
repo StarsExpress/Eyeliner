@@ -32,7 +32,7 @@ A rule with no enforcement says "none, by design" and why; a blank cell is a bug
 | `roster/roster.csv` is never written; the filled table is `grades/grades.csv`. | `cli.run_report_csv`; `tests/test_cli.py` |
 | `canvas send` posts nothing without `--execute`. | `canvas.send_reports`; `tests/test_canvas.py` |
 | `AGENTS.md` is byte-identical to `src/eyeliner/templates/AGENTS.md`. | `tests/test_cli.py::test_the_shipped_protocol_matches_the_repository` |
-| The version agrees in `__init__.py`, `plugin.json` and the README install line. | `tests/test_gate.py` |
+| The version agrees in `__init__.py`, both manifests, and every tag string on the README and QUICKSTART install pages. | `tests/test_gate.py` |
 | The hooks point at files that exist, and both manifests parse. | `tests/test_gate.py` |
 | Every `runbook/*.md` opens with a title and a "Load when:" line. | `tests/test_runbook.py` |
 | A plan file in `discussions/` or `next_steps/` opens with a title, a blank line and a one-line summary. | `tests/test_runbook.py` |

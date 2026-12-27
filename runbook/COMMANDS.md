@@ -20,10 +20,12 @@
 
 1. Bump the version. `src/eyeliner/__init__.py` is the source of truth; mirror it in
    `plugin/.claude-plugin/plugin.json` and `dsh/package.json`. Then run
-   `git grep -n 'v[0-9]*\.[0-9]*\.[0-9]*'` and replace every hit that names the released tag: the
+   `git grep -nE 'v?[0-9]+\.[0-9]+\.[0-9]+'` and replace every hit that names the released tag: the
    install lines in `README.md` and `docs/QUICKSTART.md`, the `requirements-dev.txt` example in
-   `README.md`, the publish line, and each grading folder's `requirements-dev.txt`, so every grader
-   on an assignment keeps the same version.
+   `README.md`, the publish line, and the `# prints` line — the pattern finds the last one without
+   a `v`. The pins in each grading folder's `requirements-dev.txt` are outside this repository, so
+   `git grep` cannot find them: bump each assignment folder you manage by hand, or graders on it
+   run two rule sets.
 2. Add the `CHANGELOG.md` entry. A version is tagged only when behavior changes, and the entry names
    what changed, including the migrations a grader has to do.
 3. Run the three gates.

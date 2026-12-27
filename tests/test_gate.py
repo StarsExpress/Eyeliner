@@ -52,12 +52,22 @@ def test_the_version_agrees_in_every_place() -> None:
     # without the tag's "v" prefix: the install lines, the requirements-dev example, the publish
     # line, and prose such as "# prints 0.13.0".
     pattern = re.compile(r"v?\d+\.\d+\.\d+")
-    for name in ("README.md", "docs/QUICKSTART.md"):
-        page = (REPO / name).read_text(encoding="utf-8")
+    # The quoted install lines pin the exact tag on both pages, v and quote included, and the
+    # README's requirements-dev example repeats it without the quote.
+    pip_line = f'pip install "git+https://github.com/StarsExpress/Eyeliner@v{version}"'
+    dev_pin = f"eyeliner @ git+https://github.com/StarsExpress/Eyeliner@v{version}"
+
+    readme = (REPO / "README.md").read_text(encoding="utf-8")
+    quickstart = (REPO / "docs/QUICKSTART.md").read_text(encoding="utf-8")
+
+    for name, page in (("README.md", readme), ("docs/QUICKSTART.md", quickstart)):
         named = pattern.findall(page)
 
         assert named, name
         assert all(v in (version, f"v{version}") for v in named), (name, named)
+        assert pip_line in page, name
+
+    assert dev_pin in readme
 
 
 def test_the_marketplace_points_at_the_shipped_plugin() -> None:
