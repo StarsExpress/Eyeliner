@@ -107,7 +107,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          STRUCTURED: '{"findings":[{"severity":"maybe","body":"injected invalid payload for the failure-path test"}],"unchecked":[]}'
+          STRUCTURED: ${{ needs.review.outputs.review }}
           REVIEW_RESULT: ${{ needs.review.result }}
           TRUNCATED: ${{ needs.review.outputs.truncated }}
           DIFF_ERROR: ${{ needs.review.outputs.diff_error }}
@@ -127,7 +127,9 @@ jobs:
             --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- claude-review -->"))) | .id')
           ID=$(printf '%s\n' "$IDS" | head -1)
           REVIEW=''
-          if printf '%s' "$STRUCTURED" | jq -es '
+          if [ -z "$STRUCTURED" ]; then
+            printf '::warning::no review text: the payload is empty and the review job returned %s\n' "$REVIEW_RESULT"
+          elif printf '%s' "$STRUCTURED" | jq -es '
             def ok: type == "array" and all(.[];
               (.severity == "blocking" or .severity == "non-blocking") and (.body | type == "string"));
             length == 1 and (.[0] | (.findings | ok) and (.unchecked | ok))
@@ -154,7 +156,7 @@ jobs:
             rm -f validate.err
           fi
 
-          if [ -z "$STRUCTURED" ] || [ "$REVIEW_RESULT" != "success" ]; then
+          if [ -n "$STRUCTURED" ] && [ "$REVIEW_RESULT" != "success" ]; then
             printf '::warning::no review text: the payload is %s bytes and the review job returned %s\n' "${#STRUCTURED}" "$REVIEW_RESULT"
           fi
           REASON=''
