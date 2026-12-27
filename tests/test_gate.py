@@ -41,14 +41,23 @@ def test_the_version_agrees_in_every_place() -> None:
     found = re.search(r'__version__ = "([^"]+)"', init)
     plugin = json.loads((REPO / "plugin/.claude-plugin/plugin.json").read_text(encoding="utf-8"))
     bundle = json.loads((REPO / "dsh/package.json").read_text(encoding="utf-8"))
-    readme = (REPO / "README.md").read_text(encoding="utf-8")
 
     assert found is not None
     version = found.group(1)
 
     assert plugin["version"] == version
     assert bundle["version"] == version
-    assert f'@v{version}"' in readme
+
+    # Every three-part version string on the two install pages names the released version, with or
+    # without the tag's "v" prefix: the install lines, the requirements-dev example, the publish
+    # line, and prose such as "# prints 0.13.0".
+    pattern = re.compile(r"v?\d+\.\d+\.\d+")
+    for name in ("README.md", "docs/QUICKSTART.md"):
+        page = (REPO / name).read_text(encoding="utf-8")
+        named = pattern.findall(page)
+
+        assert named, name
+        assert all(v in (version, f"v{version}") for v in named), (name, named)
 
 
 def test_the_marketplace_points_at_the_shipped_plugin() -> None:

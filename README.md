@@ -87,7 +87,8 @@ grading-folder/
 ## Status
 
 What is built, release by release, and the migrations a grader has to do, are in
-[CHANGELOG.md](CHANGELOG.md).
+[CHANGELOG.md](CHANGELOG.md). What is not built yet, and why, is in
+[DECISIONS.md](docs/DECISIONS.md).
 
 ## Install
 
@@ -171,6 +172,8 @@ eyeliner canvas send --regenerate                # Dry run: who would receive wh
 Adding `--execute` posts to every submission — a decision for a human, and the agent stops at the
 dry run unless asked.
 
+<a id="talking-to-the-agent"></a>
+
 ### Talking to the agent
 
 The CLI never reads a PDF and never picks a score; that is the agent's half. Any agent will do —
@@ -253,3 +256,5 @@ The maintainer's pages are in [`runbook/`](runbook/README.md).
 | [POLICY.md](docs/POLICY.md) | You are editing `.eyeliner/eyeliner.toml`: every key, with its default. |
 | [DECISIONS.md](docs/DECISIONS.md) | Something looks odd and you are about to change it: why it is that way, and what was rejected. |
 | [plugin/README.md](plugin/README.md) | You are installing the Claude Code plugin or changing a skill/command. |
+
+License: [MIT](LICENSE).

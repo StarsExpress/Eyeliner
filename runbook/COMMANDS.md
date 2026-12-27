@@ -18,17 +18,20 @@
 
 ## Releasing
 
-1. Bump the version in five places: `src/eyeliner/__init__.py`, `plugin/.claude-plugin/plugin.json`,
-   `dsh/package.json`, the `pip install "git+…@vX.Y.Z"` line in `README.md`, and the two install
-   lines in `docs/QUICKSTART.md`. Also bump `eyeliner @ git+…` in each grading folder's
-   `requirements-dev.txt`, so every grader on an assignment keeps the same version.
+1. Bump the version. `src/eyeliner/__init__.py` is the source of truth; mirror it in
+   `plugin/.claude-plugin/plugin.json` and `dsh/package.json`. Then run
+   `git grep -n 'v[0-9]*\.[0-9]*\.[0-9]*'` and replace every hit that names the released tag: the
+   install lines in `README.md` and `docs/QUICKSTART.md`, the `requirements-dev.txt` example in
+   `README.md`, the publish line, and each grading folder's `requirements-dev.txt`, so every grader
+   on an assignment keeps the same version.
 2. Add the `CHANGELOG.md` entry. A version is tagged only when behavior changes, and the entry names
    what changed, including the migrations a grader has to do.
 3. Run the three gates.
 4. Land through a pull request, then tag `vX.Y.Z` on the merged commit — never before.
 
-The install section of `README.md` is the only place that names the current tag; other pages point at
-it.
+The version lives in `__version__`; the README and QUICKSTART install lines and the grading folders'
+pins repeat it, and step 1 keeps them in step. A page that wants to point at the release without an
+install line links to the README's install section instead of writing its own copy.
 
 ## The gate's two modes
 
