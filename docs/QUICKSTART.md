@@ -165,6 +165,9 @@ The roster is never written: `roster/roster.csv` is the record of what came in, 
 | `a computed column` | you picked `Current Score` or similar | pick the assignment's own column |
 | `the rubric … does not add up` | the rubric's items do not sum to its total | do not grade around it; report it to the maintainer |
 
+Exit codes: `0` clean, `1` the check ran and found a problem, `2` the command could not start, `3`
+only `canvas send`, which could not run. Neither `1` nor `2` ever means clean.
+
 ## Do not
 
 - Do not edit `grades/scores.jsonl` by hand.
