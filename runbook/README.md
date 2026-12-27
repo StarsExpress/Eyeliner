@@ -31,6 +31,12 @@ pytest -q            # the suite
 `tools/gate/gate.py` runs the same three, and the hooks run it after a write and on Stop. A change is
 done when all three pass and the page that describes it is updated in the same change.
 
+Blusher owns formatting, style and naming: a line stops at 120 characters, a module starts with a
+docstring, and a branch (`elif` / `else` / `except` / `finally`) has one blank line above it. There is
+no `black` configuration here, so an editor that formats on save should read `[tool.blusher]` in
+`pyproject.toml` rather than apply a width of its own. Contour needs Python 3.11 or newer; on 3.10
+the tests and Blusher still run, and only `contour check` is skipped.
+
 ## The Two Phases
 
 Work moves in one direction, and a plan file exists only while its work does.

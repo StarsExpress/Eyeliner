@@ -110,9 +110,14 @@ points at. Add a date only when a decision replaces an earlier one. Do not recor
   "invalid" is a bug in the message.
 - Tests use invented identities (`alice`, `bob`, `carol`, `dave`); no real login, name, section or
   Canvas id is written into this repo.
-- A release changes the tag in `README.md`, `__version__`, `plugin.json`, and every assignment's
-  `requirements-dev.txt`. A behavior change needs a `CHANGELOG.md` entry with the migration a grader has
-  to perform; a docs-only change does not.
+- A release changes the version in `__version__`, the two manifests, and every place a page names
+  the released tag (`git grep -nE 'v?[0-9]+\.[0-9]+\.[0-9]+'` finds them: the install lines and the
+  `requirements-dev.txt` example in `README.md`, the install and `# prints` lines in
+  `docs/QUICKSTART.md`, and the publish line). Hits that name a past version on purpose — CHANGELOG
+  headings and migration notes, minimum-version lines — are left alone. A behavior change needs a
+  `CHANGELOG.md` entry with the migration a grader has to perform; a docs-only change does not. The
+  pins in grading folders' `requirements-dev.txt` live outside this repository and are bumped by
+  hand.
 - Document file names under `docs/` are upper case (extension stays `.md`).
 - The engine is harness-agnostic. `AGENTS.md` is the entry point for any agent; the Claude Code plugin
   is a convenience and may be deleted without changing the protocol.
