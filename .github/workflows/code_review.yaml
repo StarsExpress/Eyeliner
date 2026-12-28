@@ -140,7 +140,6 @@ jobs:
                 | gsub("\r\n?"; "\n")
                 | gsub("^\\s+"; "")
                 | if startswith("-") then "\\" + . else . end
-                | gsub("<"; "&lt;")
                 | gsub("\n"; "\n  "))]
                 | if length == 0 then "- None." else join("\n") end;
               def section: "#### Blocking\n\(items("blocking"))\n#### Non-blocking\n\(items("non-blocking"))";
