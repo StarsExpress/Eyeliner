@@ -95,7 +95,7 @@ What is built, release by release, and the migrations a grader has to do, are in
 Python 3.10 or newer. The engine and the agent plugin are separate: install the engine, then the
 plugin for the agent you use (optional).
 
-### The engine (required)
+### Required Engine
 
 Install it pinned to a tag, so everyone grading a folder runs the same version:
 
@@ -118,7 +118,7 @@ On Python 3.10 `tomli` is installed automatically; on 3.11+ it is not needed.
 > Do not install from inside hooks. A hook that upgrades the engine mid-run makes two graders on the
 > same assignment run two different rule sets.
 
-### The Claude Code plugin (optional)
+### Optional Claude Code plugin
 
 The repository is its own marketplace, with the plugin under [`plugin/`](plugin/README.md):
 
@@ -129,7 +129,7 @@ The repository is its own marketplace, with the plugin under [`plugin/`](plugin/
 
 It adds the two skills and the `/eyeliner:*` commands. It does not install the engine.
 
-### The DeepSeek Harness bundle (optional)
+### Optional DeepSeek Harness bundle
 
 The bundle under [`dsh/`](dsh/README.md) registers the same two skills for every session. From a
 checkout of this repository:
@@ -153,6 +153,14 @@ eyeliner gradebook find "Alice Zhang"  # Name on the PDF -> SIS Login ID.
 eyeliner submissions map 1001 --student alice --student bob   # A group report.
 ```
 
+A fresh `init` leaves `[gradebook] column` and `[canvas] base_url` empty. Set the column as soon as
+the scaffold exists, before anyone grades: without it, `grade status` and `grade check` treat work
+already in the roster as unfinished, and an agent can re-grade it. A differing total then makes
+`report csv` refuse, or replace the roster's score under `existing_conflict = "report"`. Without the
+setting, pass `--column` to each roster command (`submissions check`, `grade check`, `grade status`,
+`grade summary`, `report csv`, `report docs`, `canvas send`); `base_url` must be set before
+`canvas send`.
+
 The agent reads each scan and records one score per item, with its evidence:
 
 ```
@@ -164,7 +172,7 @@ eyeliner grade check                   # No unsupported score, no missing item.
 `init` writes a scaffold with `q1-1` and `q1-2` under group `Q1`; the real items come from the
 assignment's rubric. On the scaffold a `deductions` band names the score: `missing` on a 20-point
 item means 0. What the flags allow is in [RUBRIC-FORMAT.md](docs/RUBRIC-FORMAT.md) and
-[QUICKSTART.md](docs/QUICKSTART.md).
+[GRADING-PROTOCOL.md](docs/GRADING-PROTOCOL.md).
 
 And out:
 
