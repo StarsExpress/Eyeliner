@@ -10,6 +10,7 @@
 | `eyeliner grade status [--json]` | what is still open, in the shape a fan-out runner wants |
 | `contour check` | the policy file parses and its values are legal |
 | `contour check --branch <name>` | before pushing a branch |
+| `contour check --current --new` | before a push that answers review findings, when the branch's CI runs it |
 | `contour check --message <file> --as commit` | before committing, when the message was written by hand |
 | `blusher check .` | formatting, style and naming |
 | `blusher check src/eyeliner/cli.py` | one file, while fixing a finding |
