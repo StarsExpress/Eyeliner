@@ -164,7 +164,7 @@ eyeliner grade check                   # No unsupported score, no missing item.
 `init` writes a scaffold with `q1-1` and `q1-2` under group `Q1`; the real items come from the
 assignment's rubric. On the scaffold a `deductions` band names the score: `missing` on a 20-point
 item means 0. What the flags allow is in [RUBRIC-FORMAT.md](docs/RUBRIC-FORMAT.md) and
-[QUICKSTART.md](docs/QUICKSTART.md).
+[GRADING-PROTOCOL.md](docs/GRADING-PROTOCOL.md).
 
 And out:
 
@@ -176,6 +176,10 @@ eyeliner canvas send --regenerate                # Dry run: who would receive wh
 `canvas send` attaches the reports to each student's submission as a comment; it never posts a grade.
 Adding `--execute` posts to every submission — a decision for a human, and the agent stops at the
 dry run unless asked.
+
+A folder from `init` leaves `[gradebook] column` and `[canvas] base_url` empty: set both (or pass
+`--column` to `grade check`) before the export, or `grade check` will not notice the scores already
+in the roster and `canvas send` stops with an error.
 
 <a id="talking-to-the-agent"></a>
 
