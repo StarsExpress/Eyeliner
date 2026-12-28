@@ -27,10 +27,11 @@
    `docs/QUICKSTART.md`, and the `# prints` line — the pattern finds the last one without a `v`.
    Leave every other hit alone: `CHANGELOG.md` headings and its migration notes name past versions
    on purpose, as do minimum-version lines such as `>=0.13.0` — with one exception: the scaffold's
-   `assignment.engine` in `src/eyeliner/templates/eyeliner.toml` names the release that wrote the
-   policy, not the oldest engine it runs on, so bump it as this step's last hit. The pins in each
-   grading folder's `requirements-dev.txt` are outside this repository, so `git grep` cannot find
-   them: bump each assignment folder you manage by hand, or graders on it run two rule sets.
+   `assignment.engine` in `src/eyeliner/templates/eyeliner.toml` is a minimum the engine enforces,
+   and it names the release that wrote the policy, so bump it as this step's last hit: a grader
+   pinned to an older tag then cannot open a folder from the new release. The pins in each grading
+   folder's `requirements-dev.txt` are outside this repository, so `git grep` cannot find them:
+   bump each assignment folder you manage by hand, or graders on it run two rule sets.
 2. Add the `CHANGELOG.md` entry. A version is tagged only when behavior changes, and the entry names
    what changed, including the migrations a grader has to do.
 3. Run the three gates.
