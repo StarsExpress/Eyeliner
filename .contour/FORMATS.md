@@ -66,9 +66,15 @@ human names and asks for, and never one it chose itself.
 
 ## Pull request
 
+Title:
+
 ```
 feat: pinned the trunk, the branch names and the squash landing.
+```
 
+Body:
+
+```
 ### Why
 The repository had no gate of its own, so a commit could land in any style and
 nothing but a reader would notice.
@@ -89,10 +95,11 @@ CI run cannot install them.
 Co-authored-by: DeepSeek <noreply@deepseek.com>
 ```
 
-The first line is the title, and it is the commit subject (`prs.title = "commit_subject"`), period
-included. Everything after it is the body, whose sections are `prs.body_sections`: Why, Changes,
-Tests, Risk. `###` is this repository's own choice; the shipped template writes `##`. The base is
-`main`.
+The title is the commit subject (`prs.title = "commit_subject"`), period included; the body starts at
+its first section heading. Copy the two blocks separately, so the title is never written twice.
+`contour check --message <file> --as pr` still reads one file: the title on line 1, a blank line, then
+the body. The body's sections are `prs.body_sections`: Why, Changes, Tests, Risk. `###` is this
+repository's own choice; the shipped template writes `##`. The base is `main`.
 
 The split of work is deliberate: the pull request explains **why**, the squashed commit records
 **what**, and `Tests` names the command and its outcome rather than claiming the change is fine.
