@@ -155,10 +155,11 @@ eyeliner submissions map 1001 --student alice --student bob   # A group report.
 
 A fresh `init` leaves `[gradebook] column` and `[canvas] base_url` empty. Set the column as soon as
 the scaffold exists, before anyone grades: without it, `grade status` and `grade check` treat work
-already in the roster as unfinished, and the export then refuses or replaces those scores. Without
-the setting, pass `--column` to each roster command (`submissions check`, `grade check`, `grade
-status`, `grade summary`, `report csv`, `report docs`, `canvas send`); `base_url` must be set
-before `canvas send`.
+already in the roster as unfinished, and an agent can re-grade it. A differing total then makes
+`report csv` refuse, or replace the roster's score under `existing_conflict = "report"`. Without the
+setting, pass `--column` to each roster command (`submissions check`, `grade check`, `grade status`,
+`grade summary`, `report csv`, `report docs`, `canvas send`); `base_url` must be set before
+`canvas send`.
 
 The agent reads each scan and records one score per item, with its evidence:
 
